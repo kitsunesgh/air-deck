@@ -17,6 +17,10 @@ Telefona herhangi bir uygulama indirmeniz gerekmez; bilgisayarda `baslat.bat` do
   - Kenar kaydırma şeridi → Yatarken tek elle kaydırma (sağ/sol ele göre yer değiştirilebilir)
   - Sürükle kilidi (`Tut`) → Pencere taşıma ve metin seçme
 - **Türkçe Klavye & Sesle Yazım:** Telefonun kendi klavyesi ve sesle diktesiyle doğrudan bilgisayara yazar. Win32 Unicode girişi sayesinde `ğ, ü, ş, ı, İ, ö, ç` karakterleri klavye düzeninden bağımsız eksiksiz gider. İsterseniz *Ayarlar*’dan **Gönderince Otomatik Enter** veya **Anlık Yazım** açabilirsiniz.
+- **Canlı Ekran İzleme & Dokunarak Kontrol (`Ekran` Sekmesi):**
+  - Monitörü göremediğinizde bilgisayar ekranını gerçek Windows imleciyle birlikte anlık olarak telefon ekranında izleyin (`Hızlı` veya `HD`, tek tıkla tam ekran yatay).
+  - **Dokunarak Tıkla** (ekranda dokunduğunuz noktaya doğrudan tıklar, 2 parmakla sağ tık & kaydırma) veya **İmleç Modu** (canlı ekran üzerinde trackpad gibi kontrol).
+  - Yayın yalnızca `Ekran` sekmesi açıkken çalışır; sekmeden çıktığınızda CPU tüketimi sıfıra düşer.
 - **Yatay Oyun Modu (2 Profil):**
   - **Genel WASD:** Sol elde parmağınızın altında açılan sanal `WASD` joystick (en dışa itince otomatik `Shift` koşu), `L2 Nişan`, `Eğil (C)`, `Ctrl`; sağ elde 360° kamera bakışı, `R2 Ateş` ve el altı kavisli `Space`, `E`, `F`, `R`, `Q`.
   - **League of Legends (LoL):** Sol elde `Q W E R`, `D F`, `1–4`, `Üs (B)`, `Mağaza (P)`, `Saldır (A)`, `Space`; sağ elde tek dokunuşla **Sağ Tık (Yürü/Saldır)** yapan imleç yüzeyi.
@@ -71,7 +75,9 @@ air-deck/
 ├── server/
 │   ├── index.ts              # Express + WebSocket (/ws) sunucusu, LAN IP, QR & PIN
 │   ├── inputDriver.ts        # Windows girdi sürücüsü köprüsü ve kapatma zamanlayıcısı
-│   └── winInputHelper.ps1    # Win32 SendInput (fare, scroll, Unicode, ScanCode oyun tuşları)
+│   ├── screenStreamer.ts     # İstek üzerine çalışan düşük gecikmeli MJPEG ekran yayın yöneticisi
+│   ├── winInputHelper.ps1    # Win32 SendInput (fare, mutlak tık, Unicode, ScanCode oyun tuşları)
+│   └── winScreenHelper.ps1   # .NET GDI canlı ekran & gerçek imleç yakalayıcı
 ├── public/
 │   ├── index.html            # Telefon PWA arayüzü (Kumanda, Oyun, Kısayollar, Ayarlar)
 │   ├── app.js                # Çoklu dokunmatik trackpad, joystick, LoL modu ve WebSocket istemcisi

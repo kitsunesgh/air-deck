@@ -70,6 +70,9 @@ public static class AirDeckWin32 {
     [DllImport("user32.dll")]
     public static extern bool SetProcessDPIAware();
 
+    [DllImport("user32.dll")]
+    static extern int GetSystemMetrics(int nIndex);
+
     [DllImport("user32.dll", SetLastError = true)]
     public static extern bool GetCursorPos(out POINT lpPoint);
 
@@ -91,6 +94,15 @@ public static class AirDeckWin32 {
     public static bool CanControlDesktop() {
         POINT p;
         return GetCursorPos(out p);
+    }
+
+    public static void MoveToNormalized(double nx, double ny) {
+        int sw = GetSystemMetrics(0);
+        int sh = GetSystemMetrics(1);
+        if (sw <= 0 || sh <= 0) return;
+        int x = (int)Math.Round(Math.Max(0.0, Math.Min(1.0, nx)) * (sw - 1));
+        int y = (int)Math.Round(Math.Max(0.0, Math.Min(1.0, ny)) * (sh - 1));
+        SetCursorPos(x, y);
     }
 
     public static void MoveBy(int dx, int dy) {
@@ -290,6 +302,13 @@ while ($true) {
             "M" {
                 if ($parts.Length -ge 3) {
                     [AirDeckWin32]::MoveBy([int]$parts[1], [int]$parts[2])
+                }
+            }
+            "A" {
+                if ($parts.Length -ge 3) {
+                    $nx = [double]::Parse($parts[1], [System.Globalization.CultureInfo]::InvariantCulture)
+                    $ny = [double]::Parse($parts[2], [System.Globalization.CultureInfo]::InvariantCulture)
+                    [AirDeckWin32]::MoveToNormalized($nx, $ny)
                 }
             }
             "C" {

@@ -197,15 +197,19 @@ authForm.addEventListener('submit', (e) => {
 });
 
 // ========================
-// TAB NAVIGATION
+// TAB NAVIGATION (AUTO-START / STOP LIVE SCREEN STREAM FOR 0% IDLE CPU!)
 // ========================
+let activeTab = 'touchpad';
 document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const tab = btn.dataset.tab;
+    activeTab = tab;
     document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     btn.classList.add('active');
     document.getElementById(`view-${tab}`).classList.add('active');
+    if (tab === 'screen') startScreenStream();
+    else stopScreenStream();
     vibrate(6);
   });
 });
@@ -1076,5 +1080,255 @@ window.addEventListener('blur', () => {
     send({ type: 'release_all' });
   }
 });
+
+// ========================
+// LIVE PC SCREEN MIRROR & DIRECT TOUCH CONTROL
+// ========================
+const screenStage = document.getElementById('screenStage');
+const screenImg = document.getElementById('screenImg');
+const screenPlaceholder = document.getElementById('screenPlaceholder');
+const screenTapDot = document.getElementById('screenTapDot');
+const btnScreenModeDirect = document.getElementById('btnScreenModeDirect');
+const btnScreenModePad = document.getElementById('btnScreenModePad');
+const btnScreenQuality = document.getElementById('btnScreenQuality');
+const btnScreenFullscreen = document.getElementById('btnScreenFullscreen');
+const btnScreenFsExit = document.getElementById('btnScreenFsExit');
+const screenTypeForm = document.getElementById('screenTypeForm');
+const screenTypeInput = document.getElementById('screenTypeInput');
+
+let screenControlMode = 'direct'; // 'direct' | 'pad'
+let screenQuality = 'fast'; // 'fast' | 'hd'
+let screenStreamActive = false;
+
+function startScreenStream() {
+  if (!savedPin) return;
+  screenStreamActive = true;
+  screenPlaceholder.style.display = 'block';
+  screenImg.src = `/api/screen.mjpg?pin=${encodeURIComponent(savedPin)}&q=${screenQuality}&t=${Date.now()}`;
+}
+
+function stopScreenStream() {
+  screenStreamActive = false;
+  screenImg.removeAttribute('src');
+  screenPlaceholder.style.display = 'block';
+}
+
+screenImg.addEventListener('load', () => {
+  if (screenStreamActive) screenPlaceholder.style.display = 'none';
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (activeTab !== 'screen') return;
+  if (document.visibilityState === 'visible') startScreenStream();
+  else stopScreenStream();
+});
+
+btnScreenModeDirect.addEventListener('click', () => {
+  screenControlMode = 'direct';
+  btnScreenModeDirect.classList.add('pressed');
+  btnScreenModePad.classList.remove('pressed');
+  vibrate(8);
+  showToast('Dokunduğun yere doğrudan tıklar');
+});
+
+btnScreenModePad.addEventListener('click', () => {
+  screenControlMode = 'pad';
+  btnScreenModePad.classList.add('pressed');
+  btnScreenModeDirect.classList.remove('pressed');
+  vibrate(8);
+  showToast('Ekran üstünde trackpad modu');
+});
+
+btnScreenQuality.addEventListener('click', () => {
+  screenQuality = screenQuality === 'fast' ? 'hd' : 'fast';
+  btnScreenQuality.textContent = screenQuality === 'hd' ? 'HD' : 'Hızlı';
+  vibrate(8);
+  if (screenStreamActive) startScreenStream();
+});
+
+btnScreenFullscreen.addEventListener('click', async () => {
+  screenStage.classList.add('fullscreen');
+  vibrate(10);
+  try {
+    if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+  } catch {
+    // fallback works smoothly without fullscreen API
+  }
+});
+
+btnScreenFsExit.addEventListener('click', (e) => {
+  e.stopPropagation();
+  screenStage.classList.remove('fullscreen');
+  try {
+    if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    if (document.fullscreenElement && document.exitFullscreen) void document.exitFullscreen();
+  } catch {
+    // ignore
+  }
+});
+
+document.getElementById('btnScreenLmb').addEventListener('click', () => {
+  vibrate(8);
+  send({ type: 'click', button: 'left' });
+});
+document.getElementById('btnScreenRmb').addEventListener('click', () => {
+  vibrate(12);
+  send({ type: 'click', button: 'right' });
+});
+
+screenTypeForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const txt = screenTypeInput.value;
+  if (!txt) return;
+  send({ type: 'text', text: txt });
+  if (settings.autoEnter) send({ type: 'key', key: 'enter' });
+  recordRecent(txt);
+  screenTypeInput.value = '';
+  vibrate(8);
+  showToast('Yazıldı');
+});
+
+// Map touch coordinates accurately onto the rendered PC screen image (handles letterboxing!)
+function getNormalizedScreenCoords(clientX, clientY) {
+  const rect = screenImg.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return null;
+  const nx = (clientX - rect.left) / rect.width;
+  const ny = (clientY - rect.top) / rect.height;
+  if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return null;
+  return { nx, ny };
+}
+
+function flashScreenTap(clientX, clientY) {
+  const rect = screenStage.getBoundingClientRect();
+  screenTapDot.style.left = `${clientX - rect.left}px`;
+  screenTapDot.style.top = `${clientY - rect.top}px`;
+  screenTapDot.classList.add('show');
+  setTimeout(() => screenTapDot.classList.remove('show'), 210);
+}
+
+const scrTouches = new Map();
+let scrStartTime = 0;
+let scrMaxCount = 0;
+let scrDist = 0;
+let scrLastTap = 0;
+let scrAccumX = 0;
+let scrAccumY = 0;
+let scrScrollY = 0;
+
+screenStage.addEventListener(
+  'touchstart',
+  (e) => {
+    if (e.target.closest('button')) return;
+    e.preventDefault();
+    if (scrTouches.size === 0) {
+      scrStartTime = performance.now();
+      scrMaxCount = 0;
+      scrDist = 0;
+      scrAccumX = 0;
+      scrAccumY = 0;
+      scrScrollY = 0;
+    }
+    for (const t of e.changedTouches) {
+      scrTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+    }
+    scrMaxCount = Math.max(scrMaxCount, scrTouches.size);
+  },
+  { passive: false },
+);
+
+screenStage.addEventListener(
+  'touchmove',
+  (e) => {
+    if (e.target.closest('button')) return;
+    e.preventDefault();
+    if (e.touches.length === 1 && scrMaxCount === 1) {
+      const t = e.touches[0];
+      const prev = scrTouches.get(t.identifier);
+      if (prev) {
+        const dx = t.clientX - prev.x;
+        const dy = t.clientY - prev.y;
+        scrDist += Math.hypot(dx, dy);
+
+        if (screenControlMode === 'direct') {
+          const norm = getNormalizedScreenCoords(t.clientX, t.clientY);
+          if (norm) send({ type: 'move_abs', nx: norm.nx, ny: norm.ny });
+        } else {
+          const accel = 1 + Math.min(1.8, Math.hypot(dx, dy) * 0.045);
+          scrAccumX += dx * settings.sensitivity * accel;
+          scrAccumY += dy * settings.sensitivity * accel;
+          const mx = Math.trunc(scrAccumX);
+          const my = Math.trunc(scrAccumY);
+          if (mx !== 0 || my !== 0) {
+            scrAccumX -= mx;
+            scrAccumY -= my;
+            send({ type: 'move', dx: mx, dy: my });
+          }
+        }
+      }
+      scrTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+    } else if (e.touches.length === 2) {
+      let sumDy = 0;
+      let cnt = 0;
+      for (const t of e.touches) {
+        const prev = scrTouches.get(t.identifier);
+        if (prev) {
+          sumDy += t.clientY - prev.y;
+          cnt++;
+        }
+        scrTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+      }
+      if (cnt > 0) {
+        const avgDy = sumDy / cnt;
+        scrDist += Math.abs(avgDy);
+        const dir = settings.naturalScroll ? 1 : -1;
+        scrScrollY += avgDy * 4.8 * settings.scrollSpeed * dir;
+        if (Math.abs(scrScrollY) >= 24) {
+          const emit = Math.round(scrScrollY);
+          scrScrollY = 0;
+          send({ type: 'scroll', dy: emit });
+        }
+      }
+    }
+  },
+  { passive: false },
+);
+
+screenStage.addEventListener(
+  'touchend',
+  (e) => {
+    if (e.target.closest('button')) return;
+    e.preventDefault();
+    const last = e.changedTouches[0];
+    for (const t of e.changedTouches) scrTouches.delete(t.identifier);
+
+    if (scrTouches.size === 0) {
+      const dur = performance.now() - scrStartTime;
+      if (scrDist < 12 && dur < 320) {
+        flashScreenTap(last.clientX, last.clientY);
+        const norm = screenControlMode === 'direct' ? getNormalizedScreenCoords(last.clientX, last.clientY) : null;
+
+        if (scrMaxCount >= 2) {
+          vibrate(14);
+          if (norm) send({ type: 'tap_abs', nx: norm.nx, ny: norm.ny, button: 'right' });
+          else send({ type: 'click', button: 'right' });
+        } else {
+          const now = performance.now();
+          vibrate(8);
+          if (now - scrLastTap < 270) {
+            if (norm) send({ type: 'dbltap_abs', nx: norm.nx, ny: norm.ny });
+            else send({ type: 'dblclick' });
+            scrLastTap = 0;
+          } else {
+            if (norm) send({ type: 'tap_abs', nx: norm.nx, ny: norm.ny, button: 'left' });
+            else send({ type: 'click', button: 'left' });
+            scrLastTap = now;
+          }
+        }
+      }
+    }
+  },
+  { passive: false },
+);
 
 connectWs();

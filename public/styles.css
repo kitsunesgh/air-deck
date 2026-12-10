@@ -640,11 +640,11 @@ input[type='range'] {
 /* Bottom Nav */
 .bottom-nav {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  grid-template-columns: repeat(5, 1fr);
+  padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid #1f2228;
   background: var(--bg-recess);
-  gap: 5px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
@@ -1330,4 +1330,101 @@ input[type='range'] {
   transform: translateY(1px);
   background: var(--accent) !important;
   color: #fff !important;
+}
+
+/* ==========================================
+   LIVE PC SCREEN MIRROR & DIRECT TOUCH TAB
+   ========================================== */
+.screen-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.screen-seg {
+  display: flex;
+  gap: 4px;
+}
+
+.screen-stage {
+  flex: 1 1 auto;
+  min-height: 200px;
+  background: #090a0c;
+  border: 1px solid var(--border-hi);
+  border-radius: 14px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.screen-stage.fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  border-radius: 0;
+  border: none;
+  background: #000;
+}
+
+.screen-img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.screen-placeholder {
+  position: absolute;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 0 20px;
+  pointer-events: none;
+}
+
+.screen-fs-exit {
+  display: none;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+}
+
+.screen-stage.fullscreen .screen-fs-exit {
+  display: inline-flex;
+}
+
+.screen-tap-dot {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 2px solid var(--accent);
+  transform: translate(-50%, -50%) scale(0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.2s ease-out, opacity 0.2s ease-out;
+}
+
+.screen-tap-dot.show {
+  transform: translate(-50%, -50%) scale(1.15);
+  opacity: 1;
+}
+
+.screen-actions-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  flex-shrink: 0;
 }

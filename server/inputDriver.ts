@@ -79,6 +79,13 @@ export class InputDriver {
     this.writeLine(`M ${ix} ${iy}`);
   }
 
+  public moveAbsolute(nx: number, ny: number): void {
+    if (!Number.isFinite(nx) || !Number.isFinite(ny)) return;
+    const cx = Math.max(0, Math.min(1, nx));
+    const cy = Math.max(0, Math.min(1, ny));
+    this.writeLine(`A ${cx.toFixed(4)} ${cy.toFixed(4)}`);
+  }
+
   public click(button: MouseButton = 'left'): void {
     this.writeLine(`C ${button}`);
   }

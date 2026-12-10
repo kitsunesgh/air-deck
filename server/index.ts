@@ -8,6 +8,7 @@ import express from 'express';
 import { WebSocketServer, WebSocket } from 'ws';
 import QRCode from 'qrcode';
 import { InputDriver, type MouseButton } from './inputDriver.ts';
+import { ScreenStreamer } from './screenStreamer.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const execFileAsync = promisify(execFile);
@@ -73,6 +74,7 @@ const publicDir = path.resolve(__dirname, '..', 'public');
 app.use(express.static(publicDir));
 
 const driver = new InputDriver();
+const screenStreamer = new ScreenStreamer();
 let lanIp = '127.0.0.1';
 let qrDataUrl = '';
 
@@ -113,11 +115,46 @@ app.get('/api/pairing', (_req, res) => {
   });
 });
 
+app.get('/api/screen.mjpg', (req, res) => {
+  const pin = String(req.query.pin || '');
+  if (pin !== PIN) {
+    res.status(401).send('PIN gerekli');
+    return;
+  }
+
+  const q = req.query.q === 'hd' ? 'hd' : 'fast';
+  screenStreamer.configure({ quality: q });
+
+  res.writeHead(200, {
+    'Content-Type': 'multipart/x-mixed-replace; boundary=frame',
+    'Cache-Control': 'no-cache, no-store, must-revalidate',
+    Pragma: 'no-cache',
+    Connection: 'keep-alive',
+  });
+
+  let writing = false;
+  const unsubscribe = screenStreamer.addViewer((jpeg) => {
+    if (res.writableEnded || writing) return;
+    writing = true;
+    res.write(`--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ${jpeg.length}\r\n\r\n`);
+    res.write(jpeg);
+    res.write('\r\n', () => {
+      writing = false;
+    });
+  });
+
+  req.on('close', () => {
+    unsubscribe();
+  });
+});
+
 interface IncomingCmd {
   type: string;
   pin?: string;
   dx?: number;
   dy?: number;
+  nx?: number;
+  ny?: number;
   button?: MouseButton;
   text?: string;
   key?: string;
@@ -179,6 +216,17 @@ wss.on('connection', (ws, req) => {
     switch (msg.type) {
       case 'move':
         driver.moveMouse(Number(msg.dx || 0), Number(msg.dy || 0));
+        break;
+      case 'move_abs':
+        driver.moveAbsolute(Number(msg.nx ?? 0.5), Number(msg.ny ?? 0.5));
+        break;
+      case 'tap_abs':
+        driver.moveAbsolute(Number(msg.nx ?? 0.5), Number(msg.ny ?? 0.5));
+        driver.click(msg.button || 'left');
+        break;
+      case 'dbltap_abs':
+        driver.moveAbsolute(Number(msg.nx ?? 0.5), Number(msg.ny ?? 0.5));
+        driver.doubleClick();
         break;
       case 'click':
         driver.click(msg.button || 'left');
@@ -264,10 +312,12 @@ async function main(): Promise<void> {
 }
 
 process.on('SIGINT', () => {
+  screenStreamer.dispose();
   driver.dispose();
   process.exit(0);
 });
 process.on('SIGTERM', () => {
+  screenStreamer.dispose();
   driver.dispose();
   process.exit(0);
 });
