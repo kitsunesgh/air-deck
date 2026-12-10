@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+export type ScreenQualityPreset = 'turbo' | 'fast' | 'hd';
 type FrameListener = (jpeg: Buffer) => void;
 
 export class ScreenStreamer {
@@ -15,23 +16,25 @@ export class ScreenStreamer {
   private expectedLen: number | null = null;
   private viewers = new Set<FrameListener>();
 
-  private timer: NodeJS.Timeout | null = null;
-  private scale = 0.58;
-  private quality = 54;
-  private fps = 14;
+  private nextTimer: NodeJS.Timeout | null = null;
+  private lastReqTs = 0;
+  private scale = 0.54;
+  private quality = 46;
+  private minFrameIntervalMs = 33; // ~30 FPS target
 
-  public configure(opts: { quality?: 'fast' | 'hd' }): void {
+  public configure(opts: { quality?: ScreenQualityPreset }): void {
     if (opts.quality === 'hd') {
       this.scale = 0.78;
-      this.quality = 68;
-      this.fps = 12;
+      this.quality = 66;
+      this.minFrameIntervalMs = 50; // ~20 FPS HD
+    } else if (opts.quality === 'turbo') {
+      this.scale = 0.44;
+      this.quality = 38;
+      this.minFrameIntervalMs = 22; // ~45 FPS ultra-fluid
     } else {
-      this.scale = 0.55;
-      this.quality = 50;
-      this.fps = 16;
-    }
-    if (this.timer) {
-      this.restartLoop();
+      this.scale = 0.56;
+      this.quality = 48;
+      this.minFrameIntervalMs = 33; // ~30 FPS balanced
     }
   }
 
@@ -39,12 +42,12 @@ export class ScreenStreamer {
     this.viewers.add(listener);
     if (this.viewers.size === 1) {
       this.ensureProcess();
-      this.restartLoop();
+      this.scheduleNextFrame(0);
     }
     return () => {
       this.viewers.delete(listener);
       if (this.viewers.size === 0) {
-        this.stopLoop();
+        this.stopScheduling();
       }
     };
   }
@@ -79,7 +82,7 @@ export class ScreenStreamer {
       this.ready = false;
       this.inFlight = false;
       if (this.viewers.size > 0) {
-        setTimeout(() => this.ensureProcess(), 1200);
+        setTimeout(() => this.ensureProcess(), 1000);
       }
     });
   }
@@ -90,7 +93,7 @@ export class ScreenStreamer {
       if (idx === -1) return;
       this.rxBuf = this.rxBuf.subarray(idx + 4);
       this.ready = true;
-      this.requestFrame();
+      this.requestFrameNow();
     }
 
     while (true) {
@@ -103,6 +106,7 @@ export class ScreenStreamer {
       if (this.expectedLen === 0) {
         this.expectedLen = null;
         this.inFlight = false;
+        this.scheduleNextFrame(120);
         continue;
       }
 
@@ -119,32 +123,46 @@ export class ScreenStreamer {
           // ignore
         }
       }
+
+      // Immediately pipeline the next frame respecting minFrameIntervalMs (zero wasted idle gap!)
+      if (this.viewers.size > 0) {
+        const elapsed = Date.now() - this.lastReqTs;
+        const waitMs = Math.max(0, this.minFrameIntervalMs - elapsed);
+        this.scheduleNextFrame(waitMs);
+      }
     }
   }
 
-  private requestFrame(): void {
+  private scheduleNextFrame(delayMs: number): void {
+    this.stopScheduling();
+    if (this.viewers.size === 0) return;
+    if (delayMs <= 0) {
+      this.requestFrameNow();
+    } else {
+      this.nextTimer = setTimeout(() => {
+        this.nextTimer = null;
+        this.requestFrameNow();
+      }, delayMs);
+    }
+  }
+
+  private requestFrameNow(): void {
     if (!this.proc || !this.ready || this.inFlight || this.viewers.size === 0) return;
     if (!this.proc.stdin.writable) return;
     this.inFlight = true;
+    this.lastReqTs = Date.now();
     this.proc.stdin.write(`SNAP ${this.scale} ${this.quality}\n`);
   }
 
-  private restartLoop(): void {
-    this.stopLoop();
-    const intervalMs = Math.max(45, Math.round(1000 / this.fps));
-    this.timer = setInterval(() => this.requestFrame(), intervalMs);
-    this.requestFrame();
-  }
-
-  private stopLoop(): void {
-    if (this.timer) {
-      clearInterval(this.timer);
-      this.timer = null;
+  private stopScheduling(): void {
+    if (this.nextTimer) {
+      clearTimeout(this.nextTimer);
+      this.nextTimer = null;
     }
   }
 
   public dispose(): void {
-    this.stopLoop();
+    this.stopScheduling();
     this.viewers.clear();
     if (this.proc) {
       this.proc.kill();

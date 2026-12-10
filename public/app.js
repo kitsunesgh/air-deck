@@ -1103,16 +1103,19 @@ const screenTapDot = document.getElementById('screenTapDot');
 const btnScreenModeDirect = document.getElementById('btnScreenModeDirect');
 const btnScreenModePad = document.getElementById('btnScreenModePad');
 const btnScreenQuality = document.getElementById('btnScreenQuality');
+const screenFpsBadge = document.getElementById('screenFpsBadge');
 const btnScreenFullscreen = document.getElementById('btnScreenFullscreen');
 const btnScreenFsExit = document.getElementById('btnScreenFsExit');
 const screenTypeForm = document.getElementById('screenTypeForm');
 const screenTypeInput = document.getElementById('screenTypeInput');
 
 let screenControlMode = 'direct'; // 'direct' | 'pad'
-let screenQuality = 'fast'; // 'fast' | 'hd'
+let screenQuality = 'fast'; // 'turbo' | 'fast' | 'hd'
 let screenStreamActive = false;
 let lastBlobUrl = null;
 let screenTimeout = null;
+let fpsFrameCount = 0;
+let fpsWindowStart = performance.now();
 
 function handleScreenFrameBlob(blob) {
   if (!screenStreamActive) return;
@@ -1123,7 +1126,15 @@ function handleScreenFrameBlob(blob) {
   screenImg.src = url;
   screenPlaceholder.style.display = 'none';
   if (prevUrl) {
-    setTimeout(() => URL.revokeObjectURL(prevUrl), 250);
+    setTimeout(() => URL.revokeObjectURL(prevUrl), 200);
+  }
+  fpsFrameCount += 1;
+  const now = performance.now();
+  if (now - fpsWindowStart >= 1000) {
+    const fps = Math.round((fpsFrameCount * 1000) / (now - fpsWindowStart));
+    screenFpsBadge.textContent = `${fps} fps`;
+    fpsFrameCount = 0;
+    fpsWindowStart = now;
   }
 }
 
@@ -1157,6 +1168,8 @@ function startScreenStream() {
 function stopScreenStream() {
   screenStreamActive = false;
   clearTimeout(screenTimeout);
+  fpsFrameCount = 0;
+  screenFpsBadge.textContent = '— fps';
   send({ type: 'screen_sub', enabled: false });
   if (lastBlobUrl) {
     URL.revokeObjectURL(lastBlobUrl);
@@ -1188,11 +1201,22 @@ btnScreenModePad.addEventListener('click', () => {
   showToast('Ekran üstünde trackpad modu');
 });
 
+const QUALITY_ORDER = ['fast', 'turbo', 'hd'];
+const QUALITY_LABELS = { fast: 'Akıcı', turbo: 'Turbo', hd: 'HD' };
+
 btnScreenQuality.addEventListener('click', () => {
-  screenQuality = screenQuality === 'fast' ? 'hd' : 'fast';
-  btnScreenQuality.textContent = screenQuality === 'hd' ? 'HD' : 'Hızlı';
+  const next = QUALITY_ORDER[(QUALITY_ORDER.indexOf(screenQuality) + 1) % QUALITY_ORDER.length];
+  screenQuality = next;
+  btnScreenQuality.textContent = QUALITY_LABELS[next];
   vibrate(8);
-  if (screenStreamActive) startScreenStream();
+  showToast(
+    next === 'turbo'
+      ? 'Turbo mod (en yüksek FPS)'
+      : next === 'hd'
+        ? 'HD net görüntü'
+        : 'Akıcı dengeli mod',
+  );
+  if (screenStreamActive) send({ type: 'screen_sub', enabled: true, quality: screenQuality });
 });
 
 btnScreenFullscreen.addEventListener('click', async () => {

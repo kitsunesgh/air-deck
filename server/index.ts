@@ -8,7 +8,7 @@ import express from 'express';
 import { WebSocketServer, WebSocket } from 'ws';
 import QRCode from 'qrcode';
 import { InputDriver, type MouseButton } from './inputDriver.ts';
-import { ScreenStreamer } from './screenStreamer.ts';
+import { ScreenStreamer, type ScreenQualityPreset } from './screenStreamer.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const execFileAsync = promisify(execFile);
@@ -121,7 +121,8 @@ app.get('/api/screen.jpg', (req, res) => {
     res.status(401).send('PIN gerekli');
     return;
   }
-  const q = req.query.q === 'hd' ? 'hd' : 'fast';
+  const q: ScreenQualityPreset =
+    req.query.q === 'hd' ? 'hd' : req.query.q === 'turbo' ? 'turbo' : 'fast';
   screenStreamer.configure({ quality: q });
 
   let done = false;
@@ -153,7 +154,8 @@ app.get('/api/screen.mjpg', (req, res) => {
     return;
   }
 
-  const q = req.query.q === 'hd' ? 'hd' : 'fast';
+  const q: ScreenQualityPreset =
+    req.query.q === 'hd' ? 'hd' : req.query.q === 'turbo' ? 'turbo' : 'fast';
   screenStreamer.configure({ quality: q });
 
   res.writeHead(200, {
@@ -191,7 +193,7 @@ interface IncomingCmd {
   key?: string;
   minutes?: number;
   enabled?: boolean;
-  quality?: 'fast' | 'hd';
+  quality?: ScreenQualityPreset;
   ts?: number;
 }
 
@@ -340,14 +342,16 @@ wss.on('connection', (ws, req) => {
       }
       case 'screen_sub':
         if (msg.enabled) {
-          screenStreamer.configure({ quality: msg.quality === 'hd' ? 'hd' : 'fast' });
+          const q: ScreenQualityPreset =
+            msg.quality === 'hd' ? 'hd' : msg.quality === 'turbo' ? 'turbo' : 'fast';
+          screenStreamer.configure({ quality: q });
           if (!screenUnsub) {
             screenUnsub = screenStreamer.addViewer((jpeg) => {
-              if (ws.readyState !== WebSocket.OPEN || screenSending || ws.bufferedAmount > 250_000) {
+              if (ws.readyState !== WebSocket.OPEN || screenSending || ws.bufferedAmount > 512_000) {
                 return;
               }
               screenSending = true;
-              ws.send(jpeg, { binary: true }, () => {
+              ws.send(jpeg, { binary: true, compress: false }, () => {
                 screenSending = false;
               });
             });
