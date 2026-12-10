@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#0d1117" />
+    <meta name="theme-color" content="#080b10" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="/manifest.json" />
@@ -15,113 +15,225 @@
   </head>
   <body>
     <div class="app">
-      <!-- Top Status Bar -->
+      <!-- Top Status & Comfort Bar -->
       <header class="topbar">
         <div class="brand">
-          <span id="connDot" class="dot"></span>
+          <span class="brand-badge">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="3" width="12" height="18" rx="6" />
+              <path d="M12 7v4" />
+            </svg>
+          </span>
           <span>AirDeck</span>
         </div>
-        <div id="statusPill" class="status-pill">Bağlanıyor…</div>
+
+        <div class="top-right">
+          <div class="status-pill">
+            <span id="connDot" class="dot"></span>
+            <span id="statusText">Bağlanıyor…</span>
+          </div>
+          <button id="btnNightDim" class="mini-icon-btn" title="Gece kısık ekran modu (göz yormaz)">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+          <button id="btnFlipHand" class="mini-icon-btn" title="Scroll şeridini sol/sağ tarafa al">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3 4 7l4 4" />
+              <path d="M4 7h16" />
+              <path d="m16 21 4-4-4-4" />
+              <path d="M20 17H4" />
+            </svg>
+          </button>
+        </div>
       </header>
 
-      <!-- Warning banner if server was launched in restricted/sandboxed session -->
+      <!-- Warning banner if server was launched in restricted session -->
       <div id="restrictedWarn" class="warn-banner hidden">
-        ⚠️ Sunucu kısıtlı oturumda çalışıyor (fare/klavye engelli). PC’de <strong>baslat.bat</strong> dosyasına çift tıklayarak başlatın.
+        Sunucu kısıtlı oturumda çalışıyor. PC’de <strong>baslat.bat</strong> dosyasına çift tıklayarak başlatın.
       </div>
 
       <!-- Main Views -->
       <main class="view-stack">
-        <!-- 1. ALL-IN-ONE BED REMOTE & TOUCHPAD -->
+        <!-- 1. ALL-IN-ONE BED REMOTE & PRECISION TOUCHPAD -->
         <section id="view-touchpad" class="view active">
-          <!-- 1-Tap Bed Quick Controls (Volume, Play/Pause, Fullscreen, Esc) -->
+          <!-- 1-Tap Quick Controls (Hold Volume for smooth repeat!) -->
           <div class="quick-media-strip">
-            <button class="q-btn" data-key="voldown" title="Ses Kıs">🔉</button>
-            <button class="q-btn" data-key="mute" title="Sessiz">🔇</button>
-            <button class="q-btn primary" data-key="playpause" title="Oynat / Durdur">⏯</button>
-            <button class="q-btn" data-key="volup" title="Ses Aç">🔊</button>
-            <button class="q-btn" data-key="f" title="Tam Ekran">⛶</button>
-            <button class="q-btn" data-key="escape" title="Esc">Esc</button>
+            <button class="q-btn" data-key="voldown" data-repeat="1" title="Ses Kıs (basılı tut)">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              </svg>
+            </button>
+            <button class="q-btn" data-key="mute" title="Sessiz">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <line x1="22" y1="9" x2="16" y2="15" />
+                <line x1="16" y1="9" x2="22" y2="15" />
+              </svg>
+            </button>
+            <button class="q-btn primary" data-key="playpause" title="Oynat / Durdur">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 4 14 12 5 20 5 4" />
+                <line x1="17" y1="5" x2="17" y2="19" />
+                <line x1="21" y1="5" x2="21" y2="19" />
+              </svg>
+            </button>
+            <button class="q-btn" data-key="volup" data-repeat="1" title="Ses Aç (basılı tut)">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+            </button>
+            <button class="q-btn" data-key="f" title="Tam Ekran">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+                <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+                <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+                <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+              </svg>
+            </button>
+            <button class="q-btn" data-key="alt+left" title="Tarayıcı Geri">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
           </div>
 
-          <!-- Easy Turkish Typing Bar -->
+          <!-- Effortless Turkish Typing Bar -->
           <form id="quickTypeForm" class="quick-type-row">
-            <input
-              id="quickTypeInput"
-              class="live-input"
-              type="text"
-              placeholder="Yaz ve Gönder’e bas (Türkçe)…"
-              enterkeyhint="send"
-            />
-            <button type="submit" class="icon-btn send-btn" title="Bilgisayara yaz">Yaz</button>
-            <button type="button" class="icon-btn" data-key="backspace" title="Sil">⌫</button>
-            <button type="button" class="icon-btn" data-key="enter" title="Enter">↵</button>
+            <div class="input-wrap">
+              <input
+                id="quickTypeInput"
+                class="live-input"
+                type="text"
+                placeholder="Yaz ve Gönder’e bas…"
+                enterkeyhint="send"
+              />
+            </div>
+            <button type="submit" class="icon-btn send-btn" title="Yaz ve Enter’a bas">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m22 2-7 20-4-9-9-4Z" />
+                <path d="M22 2 11 13" />
+              </svg>
+            </button>
+            <button type="button" class="icon-btn" data-key="backspace" data-repeat="1" title="Sil (basılı tut)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z" />
+                <line x1="18" y1="9" x2="12" y2="15" />
+                <line x1="12" y1="9" x2="18" y2="15" />
+              </svg>
+            </button>
+            <button type="button" class="icon-btn" data-key="enter" title="Enter">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 10 4 15 9 20" />
+                <path d="M20 4v7a4 4 0 0 1-4 4H4" />
+              </svg>
+            </button>
           </form>
 
-          <!-- Giant Touchpad + One-Thumb Scroll Strip -->
-          <div class="pad-wrapper">
+          <!-- Precision Dotted Trackpad + Ergonomic Scroll Rail -->
+          <div id="padWrapper" class="pad-wrapper">
             <div id="touchpad" class="touchpad">
+              <div id="fingerGlow" class="finger-glow"></div>
               <div id="padRipple" class="pad-ripple"></div>
-              <div class="pad-hint">
-                <strong>Sürükle:</strong> Fareyi oynat<br />
-                <strong>Dokun:</strong> Sol Tık · <strong>2 Parmak:</strong> Sağ Tık & Kaydır
+              <div id="padHint" class="pad-hint">
+                <strong>1 Parmak:</strong> Hareket & Sol Tık<br />
+                <strong>2 Parmak:</strong> Sağ Tık & Kaydır · <strong>3 Parmak:</strong> Orta Tık
               </div>
+              <div id="padCornerBadge" class="pad-corner-badge">Trackpad</div>
             </div>
+
             <div id="scrollStrip" class="scroll-strip" title="Tek parmakla kaydırma şeridi">
-              <span>▲</span>
-              <div class="scroll-strip-line"></div>
-              <span>▼</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m18 15-6-6-6 6" />
+              </svg>
+              <div class="scroll-ticks">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
             </div>
           </div>
 
-          <!-- Big Thumb Mouse Buttons -->
+          <!-- Tactile Mouse Buttons -->
           <div class="mouse-row">
             <button id="btnLeftClick" class="pad-btn">Sol Tık</button>
-            <button id="btnDragLock" class="pad-btn">Sürükle</button>
+            <button id="btnDragLock" class="pad-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2" />
+                <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2" />
+                <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8" />
+                <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+              </svg>
+              Tut
+            </button>
             <button id="btnRightClick" class="pad-btn">Sağ Tık</button>
           </div>
         </section>
 
-        <!-- 2. SHORTCUTS, ARROWS & SLEEP TIMER -->
+        <!-- 2. SHORTCUTS, ARROWS & BED SLEEP TIMER -->
         <section id="view-shortcuts" class="view">
+          <div id="recentCard" class="section-card" style="display: none;">
+            <div class="section-title">Son Gönderilenler (Tek Tıkla Tekrar Yaz)</div>
+            <div id="recentChips" class="recent-chips"></div>
+          </div>
+
           <div class="section-card">
-            <div class="section-title">Yön & Video Kontrolleri</div>
+            <div class="section-title">Yön & Video Kontrolleri (Basılı Tutulabilir)</div>
             <div class="arrow-pad">
-              <button class="key-btn" data-key="prev">⏮</button>
-              <button class="key-btn" data-key="up">▲</button>
-              <button class="key-btn" data-key="next">⏭</button>
-              <button class="key-btn" data-key="left">◄ -5sn</button>
-              <button class="key-btn" data-key="down">▼</button>
-              <button class="key-btn" data-key="right">+5sn ►</button>
+              <button class="key-btn" data-key="prev" title="Önceki">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+              </button>
+              <button class="key-btn" data-key="up" data-repeat="1">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+              </button>
+              <button class="key-btn" data-key="next" title="Sonraki">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+              </button>
+              <button class="key-btn" data-key="left" data-repeat="1">-5sn</button>
+              <button class="key-btn" data-key="down" data-repeat="1">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <button class="key-btn" data-key="right" data-repeat="1">+5sn</button>
             </div>
-            <div class="key-grid" style="margin-top: 4px;">
+            <div class="key-grid">
               <button class="key-btn" data-key="space">Boşluk</button>
-              <button class="key-btn" data-key="tab">Tab</button>
-              <button class="key-btn" data-key="c">Altyazı (C)</button>
+              <button class="key-btn" data-key="escape">Esc</button>
+              <button class="key-btn" data-key="c">Altyazı</button>
               <button class="key-btn" data-key="f11">F11</button>
             </div>
           </div>
 
           <div class="section-card">
-            <div class="section-title">Hızlı Bilgisayar Kısayolları</div>
+            <div class="section-title">Tarayıcı & Pencere Kısayolları</div>
             <div class="key-grid">
               <button class="key-btn" data-key="alt+tab">Alt+Tab</button>
               <button class="key-btn" data-key="win+d">Masaüstü</button>
               <button class="key-btn" data-key="ctrl+t">Yeni Sekme</button>
               <button class="key-btn" data-key="ctrl+w">Sekme Kapat</button>
+              <button class="key-btn" data-key="ctrl+shift+tab">Önceki Sek.</button>
+              <button class="key-btn" data-key="ctrl+tab">Sonraki Sek.</button>
+              <button class="key-btn" data-key="alt+left">Geri</button>
+              <button class="key-btn" data-key="alt+right">İleri</button>
               <button class="key-btn" data-key="ctrl+c">Kopyala</button>
               <button class="key-btn" data-key="ctrl+v">Yapıştır</button>
               <button class="key-btn" data-key="ctrl+z">Geri Al</button>
-              <button class="key-btn" data-key="alt+f4" style="color: #fca5a5;">Kapat (F4)</button>
+              <button class="key-btn danger" data-key="alt+f4">Kapat (F4)</button>
             </div>
           </div>
 
           <div class="section-card">
             <div class="section-title">Yatak Modu — Ekran & Uyku Zamanlayıcı</div>
             <div class="key-grid" style="grid-template-columns: repeat(2, 1fr);">
-              <button class="key-btn" data-key="win+l">🔒 Ekranı Kilitle</button>
-              <button class="key-btn" data-sleep="0" style="color: #86efac;">✕ Zamanlayıcı İptal</button>
-              <button class="key-btn" data-sleep="30">🌙 30 dk Sonra Kapat</button>
-              <button class="key-btn" data-sleep="60">🌙 60 dk Sonra Kapat</button>
+              <button class="key-btn" data-key="win+l">Ekranı Kilitle</button>
+              <button class="key-btn success" data-sleep="0">Zamanlayıcı İptal</button>
+              <button class="key-btn" data-sleep="15">15 dk Kapat</button>
+              <button class="key-btn" data-sleep="30">30 dk Kapat</button>
+              <button class="key-btn" data-sleep="60">60 dk Kapat</button>
+              <button class="key-btn" data-sleep="90">90 dk Kapat</button>
             </div>
           </div>
         </section>
@@ -129,12 +241,12 @@
         <!-- 3. SETTINGS -->
         <section id="view-settings" class="view">
           <div class="section-card">
-            <div class="section-title">Dokunmatik & Yazım Ayarları</div>
+            <div class="section-title">Dokunmatik & Konfor Ayarları</div>
 
             <div class="setting-row">
               <div class="setting-head">
                 <span>Fare Hassasiyeti</span>
-                <span id="sensVal">1.8x</span>
+                <span id="sensVal" class="setting-val">1.8x</span>
               </div>
               <input id="sensRange" type="range" min="0.6" max="3.5" step="0.1" value="1.8" />
             </div>
@@ -142,24 +254,49 @@
             <div class="setting-row">
               <div class="setting-head">
                 <span>Kaydırma (Scroll) Hızı</span>
-                <span id="scrollVal">1.3x</span>
+                <span id="scrollVal" class="setting-val">1.3x</span>
               </div>
               <input id="scrollRange" type="range" min="0.5" max="3.0" step="0.1" value="1.3" />
             </div>
 
             <label class="toggle-row">
-              <span>Anlık Yazım (Tuşa bastıkça gönder)</span>
-              <input id="chkLiveType" type="checkbox" />
+              <div>
+                <div>Gönderince Otomatik Enter Bas</div>
+                <div class="toggle-sub">Sohbet veya arama yaparken ekstra Enter basma</div>
+              </div>
+              <input id="chkAutoEnter" class="switch" type="checkbox" />
             </label>
 
             <label class="toggle-row">
-              <span>Doğal Kaydırma (Ters Yön)</span>
-              <input id="chkNaturalScroll" type="checkbox" />
+              <div>
+                <div>Anlık Yazım Modu</div>
+                <div class="toggle-sub">Her harf bastıkça anında bilgisayara gider</div>
+              </div>
+              <input id="chkLiveType" class="switch" type="checkbox" />
             </label>
 
             <label class="toggle-row">
-              <span>Titreşim Geri Bildirimi</span>
-              <input id="chkHaptic" type="checkbox" checked />
+              <div>
+                <div>Ekranı Açık Tut (Wake Lock)</div>
+                <div class="toggle-sub">Film izlerken telefon ekranı kilitlenmez</div>
+              </div>
+              <input id="chkWakeLock" class="switch" type="checkbox" checked />
+            </label>
+
+            <label class="toggle-row">
+              <div>
+                <div>Doğal Kaydırma (Ters Yön)</div>
+                <div class="toggle-sub">Mac / telefon dokunmatiği yönünde kaydırır</div>
+              </div>
+              <input id="chkNaturalScroll" class="switch" type="checkbox" />
+            </label>
+
+            <label class="toggle-row">
+              <div>
+                <div>Titreşim Geri Bildirimi</div>
+                <div class="toggle-sub">Tıklamalarda hafif dokunsal his</div>
+              </div>
+              <input id="chkHaptic" class="switch" type="checkbox" checked />
             </label>
           </div>
 
@@ -173,18 +310,28 @@
         </section>
       </main>
 
-      <!-- Clean 3-Tab Bottom Navigation -->
+      <!-- Crisp 3-Tab Bottom Navigation -->
       <nav class="bottom-nav">
         <button class="nav-btn active" data-tab="touchpad">
-          <span class="nav-icon">🖱️</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <line x1="3" y1="15" x2="21" y2="15" />
+            <line x1="12" y1="15" x2="12" y2="20" />
+          </svg>
           <span>Kumanda</span>
         </button>
         <button class="nav-btn" data-tab="shortcuts">
-          <span class="nav-icon">⌨️</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10" />
+          </svg>
           <span>Kısayollar</span>
         </button>
         <button class="nav-btn" data-tab="settings">
-          <span class="nav-icon">⚙️</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
           <span>Ayarlar</span>
         </button>
       </nav>
