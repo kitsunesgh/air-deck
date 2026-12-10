@@ -16,9 +16,9 @@ Telefona herhangi bir uygulama indirmeniz gerekmez; bilgisayarda `baslat.bat` do
   - 3 parmak dokunuş → Orta tık (linki yeni sekmede aç / sekmeyi kapat)
   - Kenar kaydırma şeridi → Yatarken tek elle kaydırma (sağ/sol ele göre yer değiştirilebilir)
   - Sürükle kilidi (`Tut`) → Pencere taşıma ve metin seçme
-- **Türkçe Klavye & Sesle Yazım:** Telefonun kendi klavyesi ve sesle diktesiyle doğrudan bilgisayara yazar. Win32 Unicode girişi sayesinde `ğ, ü, ş, ı, İ, ö, ç` karakterleri klavye düzeninden bağımsız eksiksiz gider. İsterseniz *Ayarlar*’dan **Gönderince Otomatik Enter** veya **Anlık Yazım** açabilirsiniz.
-- **Canlı Ekran İzleme & Dokunarak Kontrol (`Ekran` Sekmesi):**
-  - Monitörü göremediğinizde bilgisayar ekranını gerçek Windows imleciyle birlikte anlık olarak telefon ekranında izleyin (`Hızlı` veya `HD`, tek tıkla tam ekran yatay).
+- **Ergonomik Yazma Modu (Üst Kalem İkonu):** Uzun mesajlar, aramalar veya sesli dikte için sanal klavyeye tam oturan geniş metin alanı; **Taslak → Gönder** veya **Canlı Klavye** seçimi, başparmak hizasında `◄ / ► / Sil / Tümünü Seç / Kopyala / Yapıştır / Geri Al` şeridi ve tek tıkla **`Sadece Yaz`** / **`Yaz + Enter ↵`**. Win32 Unicode girişi sayesinde `ğ, ü, ş, ı, İ, ö, ç` karakterleri klavye düzeninden bağımsız eksiksiz gider.
+- **Yüksek FPS Canlı Ekran İzleme & Dokunarak Kontrol (`Ekran` Sekmesi):**
+  - Monitörü göremediğinizde bilgisayar ekranını gerçek Windows imleciyle birlikte anlık olarak telefon ekranında izleyin (`Akıcı` ~30 FPS, `Turbo` ~45 FPS veya `HD` kalite seçimi + canlı FPS göstergesi + tam ekran yatay mod).
   - **Dokunarak Tıkla** (ekranda dokunduğunuz noktaya doğrudan tıklar, 2 parmakla sağ tık & kaydırma) veya **İmleç Modu** (canlı ekran üzerinde trackpad gibi kontrol).
   - Yayın yalnızca `Ekran` sekmesi açıkken çalışır; sekmeden çıktığınızda CPU tüketimi sıfıra düşer.
 - **Yatay Oyun Modu (2 Profil):**
@@ -75,7 +75,7 @@ air-deck/
 ├── server/
 │   ├── index.ts              # Express + WebSocket (/ws) sunucusu, LAN IP, QR & PIN
 │   ├── inputDriver.ts        # Windows girdi sürücüsü köprüsü ve kapatma zamanlayıcısı
-│   ├── screenStreamer.ts     # İstek üzerine çalışan düşük gecikmeli MJPEG ekran yayın yöneticisi
+│   ├── screenStreamer.ts     # Ardışık kare akışlı, düşük gecikmeli canlı ekran yayın yöneticisi
 │   ├── winInputHelper.ps1    # Win32 SendInput (fare, mutlak tık, Unicode, ScanCode oyun tuşları)
 │   └── winScreenHelper.ps1   # .NET GDI canlı ekran & gerçek imleç yakalayıcı
 ├── public/
