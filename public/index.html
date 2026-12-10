@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0d1117" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.json" />
+    <title>AirDeck — Kablosuz Mouse & Klavye</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <!-- Top Status Bar -->
+      <header class="topbar">
+        <div class="brand">
+          <span id="connDot" class="dot"></span>
+          <span>AirDeck</span>
+        </div>
+        <div id="statusPill" class="status-pill">Bağlanıyor…</div>
+      </header>
+
+      <!-- Main Views -->
+      <main class="view-stack">
+        <!-- 1. TOUCHPAD VIEW -->
+        <section id="view-touchpad" class="view active">
+          <div class="quick-type-row">
+            <input
+              id="quickTypeInput"
+              class="live-input"
+              type="text"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Hızlı yaz (Türkçe destekli)…"
+            />
+            <button class="icon-btn" data-key="backspace" title="Sil">⌫</button>
+            <button class="icon-btn" data-key="enter" title="Enter">↵</button>
+          </div>
+
+          <div class="pad-wrapper">
+            <div id="touchpad" class="touchpad">
+              <div id="padRipple" class="pad-ripple"></div>
+              <div class="pad-hint">
+                <strong>1 parmak:</strong> Fareyi oynat / Dokun: Sol Tık<br />
+                <strong>2 parmak:</strong> Dokun: Sağ Tık / Kaydır: Scroll
+              </div>
+            </div>
+            <div id="scrollStrip" class="scroll-strip" title="Tek parmakla kaydırma şeridi">
+              <span>▲</span>
+              <div class="scroll-strip-line"></div>
+              <span>▼</span>
+            </div>
+          </div>
+
+          <div class="mouse-row">
+            <button id="btnLeftClick" class="pad-btn">Sol Tık</button>
+            <button id="btnDragLock" class="pad-btn">Sürükle</button>
+            <button id="btnRightClick" class="pad-btn">Sağ Tık</button>
+          </div>
+        </section>
+
+        <!-- 2. KEYBOARD & SHORTCUTS VIEW -->
+        <section id="view-keyboard" class="view">
+          <div class="section-card">
+            <div class="section-title">Metin Gönder (Türkçe Klavye / Sesle Yazım)</div>
+            <div class="quick-type-row">
+              <input
+                id="sendTextInput"
+                class="live-input"
+                type="text"
+                placeholder="Cümle veya link yazıp Gönder’e bas…"
+              />
+              <button id="btnSendText" class="icon-btn" style="background: var(--accent); border-color: var(--accent);">
+                Gönder
+              </button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">Özel Tuşlar</div>
+            <div class="key-grid">
+              <button class="key-btn" data-key="escape">Esc</button>
+              <button class="key-btn" data-key="tab">Tab</button>
+              <button class="key-btn" data-key="space">Boşluk</button>
+              <button class="key-btn" data-key="backspace">⌫ Sil</button>
+              <button class="key-btn" data-key="win">Win</button>
+              <button class="key-btn" data-key="f11">F11</button>
+              <button class="key-btn" data-key="delete">Del</button>
+              <button class="key-btn" data-key="enter">↵ Enter</button>
+            </div>
+
+            <div class="arrow-pad">
+              <div></div>
+              <button class="key-btn" data-key="up">▲</button>
+              <div></div>
+              <button class="key-btn" data-key="left">◄</button>
+              <button class="key-btn" data-key="down">▼</button>
+              <button class="key-btn" data-key="right">►</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">Sık Kullanılan Kısayollar</div>
+            <div class="key-grid">
+              <button class="key-btn" data-key="alt+tab">Alt+Tab</button>
+              <button class="key-btn" data-key="win+d">Masaüstü</button>
+              <button class="key-btn" data-key="ctrl+t">Yeni Sekme</button>
+              <button class="key-btn" data-key="ctrl+w">Sekme Kapat</button>
+              <button class="key-btn" data-key="ctrl+c">Kopyala</button>
+              <button class="key-btn" data-key="ctrl+v">Yapıştır</button>
+              <button class="key-btn" data-key="ctrl+z">Geri Al</button>
+              <button class="key-btn" data-key="alt+f4" style="color: #fca5a5;">Alt+F4</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. MEDIA & BED REMOTE VIEW -->
+        <section id="view-media" class="view">
+          <div class="section-card">
+            <div class="section-title">Oynatma & Video Kumandası</div>
+            <div class="media-hero">
+              <button class="media-btn" data-key="prev">⏮<small>Önceki</small></button>
+              <button class="media-btn primary" data-key="playpause">⏯<small>Oynat / Durdur</small></button>
+              <button class="media-btn" data-key="next">⏭<small>Sonraki</small></button>
+            </div>
+            <div class="key-grid" style="grid-template-columns: repeat(4, 1fr);">
+              <button class="key-btn" data-key="left">⏪ -5sn</button>
+              <button class="key-btn" data-key="right">⏩ +5sn</button>
+              <button class="key-btn" data-key="f">⛶ Tam Ekran</button>
+              <button class="key-btn" data-key="c">CC Altyazı</button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">Ses Kontrolü</div>
+            <div class="media-hero">
+              <button class="media-btn" data-key="voldown">🔉<small>Ses Kıs</small></button>
+              <button class="media-btn" data-key="mute">🔇<small>Sessiz</small></button>
+              <button class="media-btn" data-key="volup">🔊<small>Ses Aç</small></button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">Yatak Modu — Sistem & Uyku Zamanlayıcı</div>
+            <div class="key-grid" style="grid-template-columns: repeat(2, 1fr);">
+              <button class="key-btn" data-key="win+l">🔒 Ekranı Kilitle</button>
+              <button class="key-btn" data-sleep="0" style="color: #86efac;">✕ Zamanlayıcı İptal</button>
+              <button class="key-btn" data-sleep="30">🌙 30 dk Sonra Kapat</button>
+              <button class="key-btn" data-sleep="60">🌙 60 dk Sonra Kapat</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. SETTINGS VIEW -->
+        <section id="view-settings" class="view">
+          <div class="section-card">
+            <div class="section-title">Dokunmatik Ayarları</div>
+
+            <div class="setting-row">
+              <div class="setting-head">
+                <span>Fare Hassasiyeti</span>
+                <span id="sensVal">1.6x</span>
+              </div>
+              <input id="sensRange" type="range" min="0.6" max="3.2" step="0.1" value="1.6" />
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-head">
+                <span>Kaydırma (Scroll) Hızı</span>
+                <span id="scrollVal">1.2x</span>
+              </div>
+              <input id="scrollRange" type="range" min="0.5" max="3.0" step="0.1" value="1.2" />
+            </div>
+
+            <label class="toggle-row">
+              <span>Doğal Kaydırma (Ters Yön)</span>
+              <input id="chkNaturalScroll" type="checkbox" />
+            </label>
+
+            <label class="toggle-row">
+              <span>Titreşim Geri Bildirimi</span>
+              <input id="chkHaptic" type="checkbox" checked />
+            </label>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">Bağlantı</div>
+            <div id="connDetails" style="font-size: 12.5px; color: var(--muted); line-height: 1.5;">
+              Yerel Wi-Fi üzerinden doğrudan bilgisayara bağlı.
+            </div>
+            <button id="btnReconnect" class="pad-btn" style="height: 44px;">Yeniden Bağlan / PIN Gir</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Thumb Navigation -->
+      <nav class="bottom-nav">
+        <button class="nav-btn active" data-tab="touchpad">
+          <span class="nav-icon">🖱️</span>
+          <span>Touchpad</span>
+        </button>
+        <button class="nav-btn" data-tab="keyboard">
+          <span class="nav-icon">⌨️</span>
+          <span>Klavye</span>
+        </button>
+        <button class="nav-btn" data-tab="media">
+          <span class="nav-icon">🎬</span>
+          <span>Medya</span>
+        </button>
+        <button class="nav-btn" data-tab="settings">
+          <span class="nav-icon">⚙️</span>
+          <span>Ayarlar</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- PIN Auth Overlay -->
+    <div id="authOverlay" class="auth-overlay hidden">
+      <form id="authForm" class="auth-card">
+        <div style="font-size: 20px; font-weight: 700;">AirDeck Bağlantısı</div>
+        <div style="font-size: 13px; color: var(--muted); line-height: 1.45;">
+          Bilgisayar ekranındaki 4 haneli güvenlik PIN kodunu girin:
+        </div>
+        <input
+          id="pinInput"
+          class="pin-input"
+          type="tel"
+          inputmode="numeric"
+          maxlength="8"
+          placeholder="••••"
+          autocomplete="off"
+        />
+        <div id="authErr" class="auth-err"></div>
+        <button type="submit" class="primary-btn">Bağlan</button>
+      </form>
+    </div>
+
+    <div id="toast" class="toast"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

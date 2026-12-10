@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AirDeck — Telefon Eşleştirme Ekranı</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        min-height: 100vh;
+        background: #0d1117;
+        color: #eef2f7;
+        font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+      .card {
+        width: 100%;
+        max-width: 460px;
+        background: #161b22;
+        border: 1px solid rgba(240, 246, 252, 0.12);
+        border-radius: 22px;
+        padding: 28px;
+        text-align: center;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+      }
+      h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+      .sub { color: #8b949e; font-size: 13.5px; margin-top: 6px; line-height: 1.5; }
+      .qr-box {
+        margin: 22px auto;
+        width: 240px;
+        height: 240px;
+        background: #ffffff;
+        border-radius: 18px;
+        padding: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .qr-box img { width: 100%; height: 100%; display: block; }
+      .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .pill {
+        background: #0d1117;
+        border: 1px solid rgba(240, 246, 252, 0.1);
+        border-radius: 12px;
+        padding: 10px;
+      }
+      .label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #8b949e; }
+      .val { font-family: ui-monospace, Menlo, monospace; font-size: 15px; font-weight: 700; margin-top: 4px; color: #f8fafc; }
+      .status {
+        margin-top: 16px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+        background: rgba(59, 130, 246, 0.15);
+        color: #93c5fd;
+      }
+      .status.connected {
+        background: rgba(34, 197, 94, 0.16);
+        color: #86efac;
+      }
+      .dot { width: 8px; height: 8px; border-radius: 999px; background: currentColor; }
+      .tip {
+        margin-top: 18px;
+        padding: 12px;
+        border-radius: 12px;
+        background: rgba(245, 158, 11, 0.09);
+        border: 1px solid rgba(245, 158, 11, 0.25);
+        color: #fcd34d;
+        font-size: 12px;
+        line-height: 1.5;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>AirDeck</h1>
+      <p class="sub">
+        Telefonunun kamerasıyla QR kodu okut (aynı Wi-Fi ağında olmalısın).<br />
+        Uygulama kurmadan doğrudan tarayıcıda açılır.
+      </p>
+
+      <div class="qr-box">
+        <img id="qrImg" alt="AirDeck QR Kodu" />
+      </div>
+
+      <div class="info-grid">
+        <div class="pill">
+          <div class="label">Telefon Adresi</div>
+          <div id="urlVal" class="val">—</div>
+        </div>
+        <div class="pill">
+          <div class="label">Güvenlik PIN</div>
+          <div id="pinVal" class="val">—</div>
+        </div>
+      </div>
+
+      <div id="statusBadge" class="status">
+        <span class="dot"></span>
+        <span id="statusText">Telefon bağlantısı bekleniyor…</span>
+      </div>
+
+      <div class="tip">
+        <strong>Telefondan açılmıyorsa:</strong> Windows Güvenlik Duvarı 4545 portunu engelliyor olabilir.
+        Yönetici PowerShell’de şu tek komutu çalıştır:<br />
+        <code style="color:#fff;">New-NetFirewallRule -DisplayName "AirDeck" -Direction Inbound -Protocol TCP -LocalPort 4545 -Action Allow</code>
+      </div>
+    </div>
+
+    <script>
+      async function loadInfo() {
+        const res = await fetch('/api/pairing');
+        const data = await res.json();
+        document.getElementById('qrImg').src = data.qrDataUrl;
+        document.getElementById('urlVal').textContent = data.url.replace('http://', '');
+        document.getElementById('pinVal').textContent = data.pin;
+        updatePhoneCount(data.phoneCount);
+      }
+
+      function updatePhoneCount(count) {
+        const badge = document.getElementById('statusBadge');
+        const txt = document.getElementById('statusText');
+        if (count > 0) {
+          badge.classList.add('connected');
+          txt.textContent = count + ' telefon bağlı — kontrol aktif';
+        } else {
+          badge.classList.remove('connected');
+          txt.textContent = 'Telefon bağlantısı bekleniyor…';
+        }
+      }
+
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      const ws = new WebSocket(`${proto}://${location.host}/ws?role=pc`);
+      ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'status') updatePhoneCount(msg.phoneCount);
+      };
+
+      loadInfo();
+    </script>
+  </body>
+</html>

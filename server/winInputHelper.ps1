@@ -1,0 +1,283 @@
+$ErrorActionPreference = "SilentlyContinue"
+[Console]::InputEncoding = [System.Text.Encoding]::UTF8
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+
+Add-Type -TypeDefinition @"
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+
+public static class AirDeckWin32 {
+    [StructLayout(LayoutKind.Sequential)]
+    public struct POINT {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct INPUT {
+        public uint type;
+        public InputUnion U;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    struct InputUnion {
+        [FieldOffset(0)] public MOUSEINPUT mi;
+        [FieldOffset(0)] public KEYBDINPUT ki;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct MOUSEINPUT {
+        public int dx;
+        public int dy;
+        public uint mouseData;
+        public uint dwFlags;
+        public uint time;
+        public IntPtr dwExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct KEYBDINPUT {
+        public ushort wVk;
+        public ushort wScan;
+        public uint dwFlags;
+        public uint time;
+        public IntPtr dwExtraInfo;
+    }
+
+    const uint INPUT_MOUSE = 0;
+    const uint INPUT_KEYBOARD = 1;
+
+    const uint MOUSEEVENTF_MOVE = 0x0001;
+    const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
+    const uint MOUSEEVENTF_LEFTUP = 0x0004;
+    const uint MOUSEEVENTF_RIGHTDOWN = 0x0008;
+    const uint MOUSEEVENTF_RIGHTUP = 0x0010;
+    const uint MOUSEEVENTF_MIDDLEDOWN = 0x0020;
+    const uint MOUSEEVENTF_MIDDLEUP = 0x0040;
+    const uint MOUSEEVENTF_WHEEL = 0x0800;
+    const uint MOUSEEVENTF_HWHEEL = 0x1000;
+
+    const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
+    const uint KEYEVENTF_KEYUP = 0x0002;
+    const uint KEYEVENTF_UNICODE = 0x0004;
+
+    [DllImport("user32.dll")]
+    static extern bool GetCursorPos(out POINT lpPoint);
+
+    [DllImport("user32.dll")]
+    static extern bool SetCursorPos(int X, int Y);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
+
+    [DllImport("user32.dll")]
+    public static extern bool LockWorkStation();
+
+    public static void MoveBy(int dx, int dy) {
+        POINT p;
+        if (GetCursorPos(out p)) {
+            SetCursorPos(p.X + dx, p.Y + dy);
+        }
+    }
+
+    public static void MouseFlag(uint flag, uint data = 0) {
+        INPUT[] inputs = new INPUT[1];
+        inputs[0].type = INPUT_MOUSE;
+        inputs[0].U.mi.dwFlags = flag;
+        inputs[0].U.mi.mouseData = data;
+        SendInput(1, inputs, Marshal.SizeOf(typeof(INPUT)));
+    }
+
+    public static void MouseDown(string btn) {
+        if (btn == "right") MouseFlag(MOUSEEVENTF_RIGHTDOWN);
+        else if (btn == "middle") MouseFlag(MOUSEEVENTF_MIDDLEDOWN);
+        else MouseFlag(MOUSEEVENTF_LEFTDOWN);
+    }
+
+    public static void MouseUp(string btn) {
+        if (btn == "right") MouseFlag(MOUSEEVENTF_RIGHTUP);
+        else if (btn == "middle") MouseFlag(MOUSEEVENTF_MIDDLEUP);
+        else MouseFlag(MOUSEEVENTF_LEFTUP);
+    }
+
+    public static void Click(string btn) {
+        MouseDown(btn);
+        MouseUp(btn);
+    }
+
+    public static void Scroll(int delta, bool horizontal) {
+        MouseFlag(horizontal ? MOUSEEVENTF_HWHEEL : MOUSEEVENTF_WHEEL, unchecked((uint)delta));
+    }
+
+    public static void TypeUnicode(string text) {
+        if (string.IsNullOrEmpty(text)) return;
+        var list = new List<INPUT>(text.Length * 2);
+        foreach (char ch in text) {
+            if (ch == '\r') continue;
+            if (ch == '\n') {
+                SendVk(0x0D, false);
+                SendVk(0x0D, true);
+                continue;
+            }
+            INPUT down = new INPUT();
+            down.type = INPUT_KEYBOARD;
+            down.U.ki.wVk = 0;
+            down.U.ki.wScan = ch;
+            down.U.ki.dwFlags = KEYEVENTF_UNICODE;
+            list.Add(down);
+
+            INPUT up = new INPUT();
+            up.type = INPUT_KEYBOARD;
+            up.U.ki.wVk = 0;
+            up.U.ki.wScan = ch;
+            up.U.ki.dwFlags = KEYEVENTF_UNICODE | KEYEVENTF_KEYUP;
+            list.Add(up);
+        }
+        if (list.Count > 0) {
+            SendInput((uint)list.Count, list.ToArray(), Marshal.SizeOf(typeof(INPUT)));
+        }
+    }
+
+    public static void SendVk(ushort vk, bool keyUp) {
+        INPUT[] inputs = new INPUT[1];
+        inputs[0].type = INPUT_KEYBOARD;
+        inputs[0].U.ki.wVk = vk;
+        inputs[0].U.ki.dwFlags = keyUp ? KEYEVENTF_KEYUP : 0;
+        // Mark extended keys (arrows, home, end, insert, delete, pageup/down, win, media)
+        if ((vk >= 0x21 && vk <= 0x2E) || vk == 0x5B || vk == 0x5C || (vk >= 0xAD && vk <= 0xB3)) {
+            inputs[0].U.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
+        }
+        SendInput(1, inputs, Marshal.SizeOf(typeof(INPUT)));
+    }
+
+    public static void TapCombo(ushort[] vks) {
+        if (vks == null || vks.Length == 0) return;
+        for (int i = 0; i < vks.Length; i++) SendVk(vks[i], false);
+        for (int i = vks.Length - 1; i >= 0; i--) SendVk(vks[i], true);
+    }
+}
+"@
+
+$vkMap = @{
+    "backspace" = [uint16]0x08
+    "tab"       = [uint16]0x09
+    "enter"     = [uint16]0x0D
+    "shift"     = [uint16]0x10
+    "ctrl"      = [uint16]0x11
+    "alt"       = [uint16]0x12
+    "escape"    = [uint16]0x1B
+    "esc"       = [uint16]0x1B
+    "space"     = [uint16]0x20
+    "pageup"    = [uint16]0x21
+    "pagedown"  = [uint16]0x22
+    "end"       = [uint16]0x23
+    "home"      = [uint16]0x24
+    "left"      = [uint16]0x25
+    "up"        = [uint16]0x26
+    "right"     = [uint16]0x27
+    "down"      = [uint16]0x28
+    "delete"    = [uint16]0x2E
+    "del"       = [uint16]0x2E
+    "win"       = [uint16]0x5B
+    "f1"        = [uint16]0x70
+    "f2"        = [uint16]0x71
+    "f3"        = [uint16]0x72
+    "f4"        = [uint16]0x73
+    "f5"        = [uint16]0x74
+    "f6"        = [uint16]0x75
+    "f7"        = [uint16]0x76
+    "f8"        = [uint16]0x77
+    "f9"        = [uint16]0x78
+    "f10"       = [uint16]0x79
+    "f11"       = [uint16]0x7A
+    "f12"       = [uint16]0x7B
+    "mute"      = [uint16]0xAD
+    "voldown"   = [uint16]0xAE
+    "volup"     = [uint16]0xAF
+    "next"      = [uint16]0xB0
+    "prev"      = [uint16]0xB1
+    "playpause" = [uint16]0xB3
+}
+
+# Add A-Z and 0-9 virtual keys
+for ($c = 65; $c -le 90; $c++) {
+    $vkMap[([char]$c).ToString().ToLower()] = [uint16]$c
+}
+for ($c = 48; $c -le 57; $c++) {
+    $vkMap[([char]$c).ToString()] = [uint16]$c
+}
+
+Write-Output "READY"
+[Console]::Out.Flush()
+
+while ($true) {
+    $line = [Console]::In.ReadLine()
+    if ($null -eq $line) { break }
+    $line = $line.Trim()
+    if (-not $line) { continue }
+
+    $parts = $line.Split(' ', 3)
+    $cmd = $parts[0]
+
+    switch ($cmd) {
+        "M" {
+            if ($parts.Length -ge 3) {
+                [AirDeckWin32]::MoveBy([int]$parts[1], [int]$parts[2])
+            }
+        }
+        "C" {
+            $btn = if ($parts.Length -ge 2) { $parts[1] } else { "left" }
+            [AirDeckWin32]::Click($btn)
+        }
+        "DBL" {
+            [AirDeckWin32]::Click("left")
+            Start-Sleep -Milliseconds 35
+            [AirDeckWin32]::Click("left")
+        }
+        "D" {
+            $btn = if ($parts.Length -ge 2) { $parts[1] } else { "left" }
+            [AirDeckWin32]::MouseDown($btn)
+        }
+        "U" {
+            $btn = if ($parts.Length -ge 2) { $parts[1] } else { "left" }
+            [AirDeckWin32]::MouseUp($btn)
+        }
+        "W" {
+            if ($parts.Length -ge 2) {
+                [AirDeckWin32]::Scroll([int]$parts[1], $false)
+            }
+        }
+        "HW" {
+            if ($parts.Length -ge 2) {
+                [AirDeckWin32]::Scroll([int]$parts[1], $true)
+            }
+        }
+        "T" {
+            if ($parts.Length -ge 2) {
+                $bytes = [Convert]::FromBase64String($parts[1])
+                $txt = [System.Text.Encoding]::UTF8.GetString($bytes)
+                [AirDeckWin32]::TypeUnicode($txt)
+            }
+        }
+        "K" {
+            if ($parts.Length -ge 2) {
+                $combo = $parts[1].ToLower()
+                if ($combo -eq "win+l") {
+                    [AirDeckWin32]::LockWorkStation() | Out-Null
+                } else {
+                    $tokens = $combo.Split('+')
+                    $vks = New-Object 'System.Collections.Generic.List[uint16]'
+                    foreach ($t in $tokens) {
+                        if ($vkMap.ContainsKey($t)) {
+                            $vks.Add($vkMap[$t])
+                        }
+                    }
+                    if ($vks.Count -gt 0) {
+                        [AirDeckWin32]::TapCombo($vks.ToArray())
+                    }
+                }
+            }
+        }
+    }
+}

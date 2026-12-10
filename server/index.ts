@@ -1,0 +1,259 @@
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import { WebSocketServer, WebSocket } from 'ws';
+import QRCode from 'qrcode';
+import { InputDriver, type MouseButton } from './inputDriver.ts';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const execFileAsync = promisify(execFile);
+
+const PORT = Number(process.env.PORT || 4545);
+const PIN = (process.env.AIRDECK_PIN || String(Math.floor(1000 + Math.random() * 9000))).slice(0, 8);
+
+async function detectLanIp(): Promise<string> {
+  let gwPrefix = '';
+  if (os.platform() === 'win32') {
+    try {
+      const { stdout } = await execFileAsync(
+        'powershell',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          "(Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object RouteMetric | Select-Object -First 1).NextHop",
+        ],
+        { windowsHide: true, timeout: 3000 },
+      );
+      const parts = stdout.trim().split('.');
+      if (parts.length === 4) gwPrefix = `${parts[0]}.${parts[1]}.${parts[2]}.`;
+    } catch {
+      // fallback below
+    }
+  }
+
+  const nets = os.networkInterfaces();
+  if (gwPrefix) {
+    for (const addrs of Object.values(nets)) {
+      if (!addrs) continue;
+      for (const a of addrs) {
+        if (a.family === 'IPv4' && !a.internal && a.address.startsWith(gwPrefix)) {
+          return a.address;
+        }
+      }
+    }
+  }
+
+  for (const [name, addrs] of Object.entries(nets)) {
+    if (!addrs) continue;
+    const lower = name.toLowerCase();
+    if (
+      lower.includes('vethernet') ||
+      lower.includes('vmware') ||
+      lower.includes('virtualbox') ||
+      lower.includes('local area connection*')
+    ) {
+      continue;
+    }
+    for (const a of addrs) {
+      if (a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')) {
+        return a.address;
+      }
+    }
+  }
+  return '127.0.0.1';
+}
+
+const app = express();
+const publicDir = path.resolve(__dirname, '..', 'public');
+app.use(express.static(publicDir));
+
+const driver = new InputDriver();
+let lanIp = '127.0.0.1';
+let qrDataUrl = '';
+
+const connectedPhones = new Set<WebSocket>();
+const pcViewers = new Set<WebSocket>();
+
+function notifyPcViewers(): void {
+  const payload = JSON.stringify({
+    type: 'status',
+    phoneCount: connectedPhones.size,
+    hostname: os.hostname(),
+    lanIp,
+    port: PORT,
+    pin: PIN,
+  });
+  for (const ws of pcViewers) {
+    if (ws.readyState === WebSocket.OPEN) ws.send(payload);
+  }
+}
+
+app.get('/pc', (_req, res) => {
+  res.sendFile(path.join(publicDir, 'pc.html'));
+});
+
+app.get('/api/pairing', (_req, res) => {
+  const baseUrl = `http://${lanIp}:${PORT}`;
+  res.json({
+    hostname: os.hostname(),
+    lanIp,
+    port: PORT,
+    pin: PIN,
+    url: baseUrl,
+    quickUrl: `${baseUrl}/?pin=${PIN}`,
+    qrDataUrl,
+    phoneCount: connectedPhones.size,
+  });
+});
+
+interface IncomingCmd {
+  type: string;
+  pin?: string;
+  dx?: number;
+  dy?: number;
+  button?: MouseButton;
+  text?: string;
+  key?: string;
+  minutes?: number;
+  ts?: number;
+}
+
+const server = http.createServer(app);
+const wss = new WebSocketServer({ server, path: '/ws' });
+
+wss.on('connection', (ws, req) => {
+  const reqUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  const role = reqUrl.searchParams.get('role');
+
+  // Local PC QR Dashboard viewer
+  if (role === 'pc') {
+    pcViewers.add(ws);
+    notifyPcViewers();
+    ws.on('close', () => pcViewers.delete(ws));
+    return;
+  }
+
+  let authenticated = false;
+  const queryPin = reqUrl.searchParams.get('pin');
+  if (queryPin === PIN) {
+    authenticated = true;
+    connectedPhones.add(ws);
+    ws.send(JSON.stringify({ type: 'auth', ok: true, hostname: os.hostname() }));
+    notifyPcViewers();
+  } else {
+    ws.send(JSON.stringify({ type: 'auth_required', hostname: os.hostname() }));
+  }
+
+  ws.on('message', async (raw) => {
+    let msg: IncomingCmd;
+    try {
+      msg = JSON.parse(raw.toString('utf8')) as IncomingCmd;
+    } catch {
+      return;
+    }
+
+    if (msg.type === 'auth') {
+      if (String(msg.pin || '').trim() === PIN) {
+        authenticated = true;
+        connectedPhones.add(ws);
+        ws.send(JSON.stringify({ type: 'auth', ok: true, hostname: os.hostname() }));
+        notifyPcViewers();
+      } else {
+        ws.send(JSON.stringify({ type: 'auth', ok: false, error: 'PIN hatalı, tekrar deneyin.' }));
+      }
+      return;
+    }
+
+    if (!authenticated) {
+      ws.send(JSON.stringify({ type: 'auth_required', hostname: os.hostname() }));
+      return;
+    }
+
+    switch (msg.type) {
+      case 'move':
+        driver.moveMouse(Number(msg.dx || 0), Number(msg.dy || 0));
+        break;
+      case 'click':
+        driver.click(msg.button || 'left');
+        break;
+      case 'dblclick':
+        driver.doubleClick();
+        break;
+      case 'down':
+        driver.mouseDown(msg.button || 'left');
+        break;
+      case 'up':
+        driver.mouseUp(msg.button || 'left');
+        break;
+      case 'scroll':
+        driver.scroll(Number(msg.dy || 0), Number(msg.dx || 0));
+        break;
+      case 'text':
+        if (typeof msg.text === 'string' && msg.text.length > 0) {
+          driver.typeText(msg.text.slice(0, 500));
+        }
+        break;
+      case 'key':
+        if (typeof msg.key === 'string') {
+          driver.pressKey(msg.key);
+        }
+        break;
+      case 'sleep': {
+        const resultMsg = await driver.scheduleShutdown(Number(msg.minutes || 0));
+        ws.send(JSON.stringify({ type: 'toast', message: resultMsg }));
+        break;
+      }
+      case 'ping':
+        ws.send(JSON.stringify({ type: 'pong', ts: msg.ts }));
+        break;
+    }
+  });
+
+  ws.on('close', () => {
+    if (connectedPhones.delete(ws)) {
+      notifyPcViewers();
+    }
+  });
+});
+
+async function main(): Promise<void> {
+  lanIp = await detectLanIp();
+  const quickUrl = `http://${lanIp}:${PORT}/?pin=${PIN}`;
+  qrDataUrl = await QRCode.toDataURL(quickUrl, {
+    width: 320,
+    margin: 2,
+    color: { dark: '#0f172a', light: '#ffffff' },
+  });
+
+  const terminalQr = await QRCode.toString(quickUrl, { type: 'terminal', small: true });
+
+  server.listen(PORT, '0.0.0.0', () => {
+    console.log('');
+    console.log('======================================================');
+    console.log('  AirDeck — Telefonunuzdan Kablosuz Mouse & Klavye');
+    console.log('======================================================');
+    console.log(`  Telefon Adresi : http://${lanIp}:${PORT}`);
+    console.log(`  Güvenlik PIN   : ${PIN}`);
+    console.log(`  PC QR Ekranı   : http://localhost:${PORT}/pc`);
+    console.log('------------------------------------------------------');
+    console.log('  Telefon kameranızla QR kodu okutun:');
+    console.log(terminalQr);
+    console.log('======================================================');
+  });
+}
+
+process.on('SIGINT', () => {
+  driver.dispose();
+  process.exit(0);
+});
+process.on('SIGTERM', () => {
+  driver.dispose();
+  process.exit(0);
+});
+
+void main();

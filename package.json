@@ -1,0 +1,25 @@
+{
+  "name": "air-deck",
+  "version": "1.0.0",
+  "description": "Telefonunuzu Wi-Fi üzerinden düşük gecikmeli kablosuz mouse, Türkçe klavye ve medya kumandasına çeviren yerel sunucu",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx server/index.ts",
+    "dev": "tsx watch server/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.15.0",
+    "@types/qrcode": "^1.5.5",
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}
