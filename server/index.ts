@@ -83,6 +83,7 @@ function notifyPcViewers(): void {
   const payload = JSON.stringify({
     type: 'status',
     phoneCount: connectedPhones.size,
+    desktopAccessOk: driver.desktopAccessOk,
     hostname: os.hostname(),
     lanIp,
     port: PORT,
@@ -108,6 +109,7 @@ app.get('/api/pairing', (_req, res) => {
     quickUrl: `${baseUrl}/?pin=${PIN}`,
     qrDataUrl,
     phoneCount: connectedPhones.size,
+    desktopAccessOk: driver.desktopAccessOk,
   });
 });
 
@@ -143,10 +145,10 @@ wss.on('connection', (ws, req) => {
   if (queryPin === PIN) {
     authenticated = true;
     connectedPhones.add(ws);
-    ws.send(JSON.stringify({ type: 'auth', ok: true, hostname: os.hostname() }));
+    ws.send(JSON.stringify({ type: 'auth', ok: true, hostname: os.hostname(), desktopAccessOk: driver.desktopAccessOk }));
     notifyPcViewers();
   } else {
-    ws.send(JSON.stringify({ type: 'auth_required', hostname: os.hostname() }));
+    ws.send(JSON.stringify({ type: 'auth_required', hostname: os.hostname(), desktopAccessOk: driver.desktopAccessOk }));
   }
 
   ws.on('message', async (raw) => {
@@ -161,7 +163,7 @@ wss.on('connection', (ws, req) => {
       if (String(msg.pin || '').trim() === PIN) {
         authenticated = true;
         connectedPhones.add(ws);
-        ws.send(JSON.stringify({ type: 'auth', ok: true, hostname: os.hostname() }));
+        ws.send(JSON.stringify({ type: 'auth', ok: true, hostname: os.hostname(), desktopAccessOk: driver.desktopAccessOk }));
         notifyPcViewers();
       } else {
         ws.send(JSON.stringify({ type: 'auth', ok: false, error: 'PIN hatalı, tekrar deneyin.' }));

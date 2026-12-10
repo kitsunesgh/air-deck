@@ -1,8 +1,9 @@
-// AirDeck Mobile Remote Client (Zero-Dependency ES Module)
+// AirDeck Mobile Remote Client (Simple, Reliable, Bed-Friendly)
 
 const settings = {
-  sensitivity: Number(localStorage.getItem('ad_sens') || 1.6),
-  scrollSpeed: Number(localStorage.getItem('ad_scroll') || 1.2),
+  sensitivity: Number(localStorage.getItem('ad_sens') || 1.8),
+  scrollSpeed: Number(localStorage.getItem('ad_scroll') || 1.3),
+  liveType: localStorage.getItem('ad_livetype') === '1',
   naturalScroll: localStorage.getItem('ad_natural') === '1',
   haptic: localStorage.getItem('ad_haptic') !== '0',
 };
@@ -21,6 +22,7 @@ let dragLocked = false;
 
 const connDot = document.getElementById('connDot');
 const statusPill = document.getElementById('statusPill');
+const restrictedWarn = document.getElementById('restrictedWarn');
 const connDetails = document.getElementById('connDetails');
 const authOverlay = document.getElementById('authOverlay');
 const authForm = document.getElementById('authForm');
@@ -33,7 +35,7 @@ function showToast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
 }
 
 function vibrate(ms = 12) {
@@ -77,6 +79,10 @@ function connectWs() {
       msg = JSON.parse(evt.data);
     } catch {
       return;
+    }
+
+    if (typeof msg.desktopAccessOk === 'boolean') {
+      restrictedWarn.classList.toggle('hidden', msg.desktopAccessOk);
     }
 
     if (msg.type === 'auth') {
@@ -160,10 +166,10 @@ function showRipple(clientX, clientY) {
   padRipple.style.left = `${clientX - rect.left}px`;
   padRipple.style.top = `${clientY - rect.top}px`;
   padRipple.classList.add('show');
-  setTimeout(() => padRipple.classList.remove('show'), 220);
+  setTimeout(() => padRipple.classList.remove('show'), 200);
 }
 
-// Mouse fallback for desktop preview testing
+// Mouse fallback for desktop preview
 let mouseDownOnPad = false;
 let lastMouseX = 0;
 let lastMouseY = 0;
@@ -195,7 +201,7 @@ window.addEventListener('mouseup', (e) => {
   }
 });
 
-// Real Multi-Touch Handlers (Phone)
+// Real Phone Multi-Touch
 touchpad.addEventListener(
   'touchstart',
   (e) => {
@@ -229,8 +235,7 @@ touchpad.addEventListener(
         const dist = Math.hypot(rawDx, rawDy);
         totalMoveDist += dist;
 
-        // Smooth speed-adaptive acceleration (precision when slow, fast sweep when flicking!)
-        const accel = 1 + Math.min(1.85, dist * 0.045);
+        const accel = 1 + Math.min(2.0, dist * 0.05);
         accumX += rawDx * settings.sensitivity * accel;
         accumY += rawDy * settings.sensitivity * accel;
 
@@ -244,7 +249,6 @@ touchpad.addEventListener(
       }
       activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
     } else if (e.touches.length === 2) {
-      // 2-finger smooth scroll!
       let sumDy = 0;
       let count = 0;
       for (const t of e.touches) {
@@ -259,7 +263,7 @@ touchpad.addEventListener(
         const avgDy = sumDy / count;
         totalMoveDist += Math.abs(avgDy);
         const dir = settings.naturalScroll ? 1 : -1;
-        accumScrollY += avgDy * 4.5 * settings.scrollSpeed * dir;
+        accumScrollY += avgDy * 4.8 * settings.scrollSpeed * dir;
         if (Math.abs(accumScrollY) >= 24) {
           const emit = Math.round(accumScrollY);
           accumScrollY = 0;
@@ -305,7 +309,7 @@ touchpad.addEventListener(
   { passive: false },
 );
 
-// Dedicated 1-Finger Side Scroll Strip
+// Dedicated 1-Thumb Side Scroll Strip
 const scrollStrip = document.getElementById('scrollStrip');
 let stripLastY = 0;
 let stripAccum = 0;
@@ -338,7 +342,7 @@ scrollStrip.addEventListener(
   { passive: false },
 );
 
-// Mouse Buttons + Drag Lock
+// Mouse Buttons
 document.getElementById('btnLeftClick').addEventListener('click', () => {
   vibrate(10);
   send({ type: 'click', button: 'left' });
@@ -357,7 +361,7 @@ btnDragLock.addEventListener('click', () => {
   vibrate(16);
   if (dragLocked) {
     send({ type: 'down', button: 'left' });
-    showToast('Sürükleme kilidi açıldı');
+    showToast('Sürükleme açık');
   } else {
     send({ type: 'up', button: 'left' });
     showToast('Bırakıldı');
@@ -365,65 +369,58 @@ btnDragLock.addEventListener('click', () => {
 });
 
 // ========================
-// LIVE QUICK TYPING (NATIVE PHONE KEYBOARD!)
+// BULLETPROOF TURKISH TYPING BAR (Android Gboard / iOS Safari Safe!)
 // ========================
+const quickTypeForm = document.getElementById('quickTypeForm');
 const quickTypeInput = document.getElementById('quickTypeInput');
-let prevQuickVal = '';
+let prevLiveVal = '';
+let isComposing = false;
 
-quickTypeInput.addEventListener('input', () => {
+quickTypeInput.addEventListener('compositionstart', () => {
+  isComposing = true;
+});
+
+quickTypeInput.addEventListener('compositionend', () => {
+  isComposing = false;
+  if (settings.liveType) syncLiveInput();
+});
+
+function syncLiveInput() {
   const val = quickTypeInput.value;
-  if (val.length > prevQuickVal.length && val.startsWith(prevQuickVal)) {
-    const added = val.slice(prevQuickVal.length);
-    send({ type: 'text', text: added });
-  } else if (val.length < prevQuickVal.length) {
-    const diff = prevQuickVal.length - val.length;
-    for (let i = 0; i < diff; i++) send({ type: 'key', key: 'backspace' });
-  } else if (val !== prevQuickVal) {
-    // Handle mobile keyboard autocorrect replacement
-    for (let i = 0; i < prevQuickVal.length; i++) send({ type: 'key', key: 'backspace' });
+  if (val.length > prevLiveVal.length && val.startsWith(prevLiveVal)) {
+    send({ type: 'text', text: val.slice(prevLiveVal.length) });
+  } else if (val.length < prevLiveVal.length) {
+    for (let i = 0; i < prevLiveVal.length - val.length; i++) {
+      send({ type: 'key', key: 'backspace' });
+    }
+  } else if (val !== prevLiveVal) {
+    for (let i = 0; i < prevLiveVal.length; i++) send({ type: 'key', key: 'backspace' });
     if (val) send({ type: 'text', text: val });
   }
-  prevQuickVal = val;
+  prevLiveVal = val;
+}
 
-  // Keep input clean after spaces so buffer never grows infinitely
-  if (val.length > 24 && val.endsWith(' ')) {
-    quickTypeInput.value = '';
-    prevQuickVal = '';
+quickTypeInput.addEventListener('input', () => {
+  if (settings.liveType && !isComposing) {
+    syncLiveInput();
   }
 });
 
-quickTypeInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    send({ type: 'key', key: 'enter' });
-    quickTypeInput.value = '';
-    prevQuickVal = '';
-  } else if (e.key === 'Backspace' && quickTypeInput.value === '') {
-    send({ type: 'key', key: 'backspace' });
-  }
-});
-
-// Batch Send Text (great for voice typing or pasting a URL)
-const sendTextInput = document.getElementById('sendTextInput');
-const sendBatch = () => {
-  const txt = sendTextInput.value;
-  if (!txt) return;
-  send({ type: 'text', text: txt });
-  sendTextInput.value = '';
-  vibrate(12);
-  showToast('Metin bilgisayara yazıldı');
-};
-
-document.getElementById('btnSendText').addEventListener('click', sendBatch);
-sendTextInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') {
-    e.preventDefault();
-    sendBatch();
+quickTypeForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const txt = quickTypeInput.value;
+  if (!settings.liveType && txt) {
+    send({ type: 'text', text: txt });
+    vibrate(10);
+    showToast('Yazıldı');
+  } else if (settings.liveType) {
     send({ type: 'key', key: 'enter' });
   }
+  quickTypeInput.value = '';
+  prevLiveVal = '';
 });
 
-// Special Keys & Media & Sleep Timer Buttons
+// Special Keys & Sleep Timer
 document.querySelectorAll('[data-key]').forEach((btn) => {
   btn.addEventListener('click', () => {
     vibrate(10);
@@ -459,6 +456,16 @@ scrollRange.addEventListener('input', () => {
   settings.scrollSpeed = Number(scrollRange.value);
   scrollVal.textContent = `${settings.scrollSpeed.toFixed(1)}x`;
   localStorage.setItem('ad_scroll', String(settings.scrollSpeed));
+});
+
+const chkLiveType = document.getElementById('chkLiveType');
+chkLiveType.checked = settings.liveType;
+chkLiveType.addEventListener('change', () => {
+  settings.liveType = chkLiveType.checked;
+  localStorage.setItem('ad_livetype', settings.liveType ? '1' : '0');
+  quickTypeInput.placeholder = settings.liveType
+    ? 'Anlık yaz (her harf direkt gider)…'
+    : 'Yaz ve Gönder’e bas (Türkçe)…';
 });
 
 const chkNaturalScroll = document.getElementById('chkNaturalScroll');

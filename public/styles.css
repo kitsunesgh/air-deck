@@ -84,6 +84,58 @@ body {
   border-radius: 999px;
 }
 
+.warn-banner {
+  background: rgba(239, 68, 68, 0.16);
+  border-bottom: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fecaca;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 8px 12px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.warn-banner.hidden {
+  display: none;
+}
+
+.quick-media-strip {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.q-btn {
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.q-btn.primary {
+  background: var(--accent-soft);
+  border-color: rgba(59, 130, 246, 0.45);
+}
+
+.q-btn:active {
+  background: var(--surface-active);
+  transform: scale(0.96);
+}
+
+.send-btn {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
 /* Main Tab Views */
 .view-stack {
   flex: 1 1 auto;
@@ -387,7 +439,7 @@ input[type='range'] {
 /* Bottom Navigation Bar */
 .bottom-nav {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border);
   background: var(--bg);

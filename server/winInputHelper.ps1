@@ -1,7 +1,3 @@
-$ErrorActionPreference = "SilentlyContinue"
-[Console]::InputEncoding = [System.Text.Encoding]::UTF8
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
-
 Add-Type -TypeDefinition @"
 using System;
 using System.Collections.Generic;
@@ -24,6 +20,7 @@ public static class AirDeckWin32 {
     struct InputUnion {
         [FieldOffset(0)] public MOUSEINPUT mi;
         [FieldOffset(0)] public KEYBDINPUT ki;
+        [FieldOffset(0)] public HARDWAREINPUT hi;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -45,6 +42,13 @@ public static class AirDeckWin32 {
         public IntPtr dwExtraInfo;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    struct HARDWAREINPUT {
+        public uint uMsg;
+        public ushort wParamL;
+        public ushort wParamH;
+    }
+
     const uint INPUT_MOUSE = 0;
     const uint INPUT_KEYBOARD = 1;
 
@@ -63,9 +67,12 @@ public static class AirDeckWin32 {
     const uint KEYEVENTF_UNICODE = 0x0004;
 
     [DllImport("user32.dll")]
-    static extern bool GetCursorPos(out POINT lpPoint);
+    public static extern bool SetProcessDPIAware();
 
-    [DllImport("user32.dll")]
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern bool GetCursorPos(out POINT lpPoint);
+
+    [DllImport("user32.dll", SetLastError = true)]
     static extern bool SetCursorPos(int X, int Y);
 
     [DllImport("user32.dll", SetLastError = true)]
@@ -74,10 +81,25 @@ public static class AirDeckWin32 {
     [DllImport("user32.dll")]
     public static extern bool LockWorkStation();
 
-    public static void MoveBy(int dx, int dy) {
+    public static bool CanControlDesktop() {
         POINT p;
-        if (GetCursorPos(out p)) {
-            SetCursorPos(p.X + dx, p.Y + dy);
+        return GetCursorPos(out p);
+    }
+
+    public static void MoveBy(int dx, int dy) {
+        if (dx == 0 && dy == 0) return;
+        // Relative SendInput works seamlessly across DPI, multi-monitor, browsers & fullscreen players
+        INPUT[] inputs = new INPUT[1];
+        inputs[0].type = INPUT_MOUSE;
+        inputs[0].U.mi.dx = dx;
+        inputs[0].U.mi.dy = dy;
+        inputs[0].U.mi.dwFlags = MOUSEEVENTF_MOVE;
+        uint sent = SendInput(1, inputs, Marshal.SizeOf(typeof(INPUT)));
+        if (sent == 0) {
+            POINT p;
+            if (GetCursorPos(out p)) {
+                SetCursorPos(p.X + dx, p.Y + dy);
+            }
         }
     }
 
@@ -144,7 +166,6 @@ public static class AirDeckWin32 {
         inputs[0].type = INPUT_KEYBOARD;
         inputs[0].U.ki.wVk = vk;
         inputs[0].U.ki.dwFlags = keyUp ? KEYEVENTF_KEYUP : 0;
-        // Mark extended keys (arrows, home, end, insert, delete, pageup/down, win, media)
         if ((vk >= 0x21 && vk <= 0x2E) || vk == 0x5B || vk == 0x5C || (vk >= 0xAD && vk <= 0xB3)) {
             inputs[0].U.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
         }
@@ -158,6 +179,8 @@ public static class AirDeckWin32 {
     }
 }
 "@
+
+[AirDeckWin32]::SetProcessDPIAware() | Out-Null
 
 $vkMap = @{
     "backspace" = [uint16]0x08
@@ -200,7 +223,6 @@ $vkMap = @{
     "playpause" = [uint16]0xB3
 }
 
-# Add A-Z and 0-9 virtual keys
 for ($c = 65; $c -le 90; $c++) {
     $vkMap[([char]$c).ToString().ToLower()] = [uint16]$c
 }
@@ -208,76 +230,87 @@ for ($c = 48; $c -le 57; $c++) {
     $vkMap[([char]$c).ToString()] = [uint16]$c
 }
 
-Write-Output "READY"
+$canControl = [AirDeckWin32]::CanControlDesktop()
+if ($canControl) {
+    Write-Output "READY OK"
+} else {
+    Write-Output "READY RESTRICTED"
+}
 [Console]::Out.Flush()
 
+$reader = New-Object System.IO.StreamReader([Console]::OpenStandardInput(), [System.Text.Encoding]::UTF8)
+
 while ($true) {
-    $line = [Console]::In.ReadLine()
+    $line = $reader.ReadLine()
     if ($null -eq $line) { break }
     $line = $line.Trim()
     if (-not $line) { continue }
 
-    $parts = $line.Split(' ', 3)
-    $cmd = $parts[0]
+    try {
+        $parts = $line.Split([char[]]@(' '), 3)
+        $cmd = $parts[0]
 
-    switch ($cmd) {
-        "M" {
-            if ($parts.Length -ge 3) {
-                [AirDeckWin32]::MoveBy([int]$parts[1], [int]$parts[2])
+        switch ($cmd) {
+            "M" {
+                if ($parts.Length -ge 3) {
+                    [AirDeckWin32]::MoveBy([int]$parts[1], [int]$parts[2])
+                }
             }
-        }
-        "C" {
-            $btn = if ($parts.Length -ge 2) { $parts[1] } else { "left" }
-            [AirDeckWin32]::Click($btn)
-        }
-        "DBL" {
-            [AirDeckWin32]::Click("left")
-            Start-Sleep -Milliseconds 35
-            [AirDeckWin32]::Click("left")
-        }
-        "D" {
-            $btn = if ($parts.Length -ge 2) { $parts[1] } else { "left" }
-            [AirDeckWin32]::MouseDown($btn)
-        }
-        "U" {
-            $btn = if ($parts.Length -ge 2) { $parts[1] } else { "left" }
-            [AirDeckWin32]::MouseUp($btn)
-        }
-        "W" {
-            if ($parts.Length -ge 2) {
-                [AirDeckWin32]::Scroll([int]$parts[1], $false)
+            "C" {
+                $btn = if ($parts.Length -ge 2) { $parts[1] } else { "left" }
+                [AirDeckWin32]::Click($btn)
             }
-        }
-        "HW" {
-            if ($parts.Length -ge 2) {
-                [AirDeckWin32]::Scroll([int]$parts[1], $true)
+            "DBL" {
+                [AirDeckWin32]::Click("left")
+                Start-Sleep -Milliseconds 35
+                [AirDeckWin32]::Click("left")
             }
-        }
-        "T" {
-            if ($parts.Length -ge 2) {
-                $bytes = [Convert]::FromBase64String($parts[1])
-                $txt = [System.Text.Encoding]::UTF8.GetString($bytes)
-                [AirDeckWin32]::TypeUnicode($txt)
+            "D" {
+                $btn = if ($parts.Length -ge 2) { $parts[1] } else { "left" }
+                [AirDeckWin32]::MouseDown($btn)
             }
-        }
-        "K" {
-            if ($parts.Length -ge 2) {
-                $combo = $parts[1].ToLower()
-                if ($combo -eq "win+l") {
-                    [AirDeckWin32]::LockWorkStation() | Out-Null
-                } else {
-                    $tokens = $combo.Split('+')
-                    $vks = New-Object 'System.Collections.Generic.List[uint16]'
-                    foreach ($t in $tokens) {
-                        if ($vkMap.ContainsKey($t)) {
-                            $vks.Add($vkMap[$t])
+            "U" {
+                $btn = if ($parts.Length -ge 2) { $parts[1] } else { "left" }
+                [AirDeckWin32]::MouseUp($btn)
+            }
+            "W" {
+                if ($parts.Length -ge 2) {
+                    [AirDeckWin32]::Scroll([int]$parts[1], $false)
+                }
+            }
+            "HW" {
+                if ($parts.Length -ge 2) {
+                    [AirDeckWin32]::Scroll([int]$parts[1], $true)
+                }
+            }
+            "T" {
+                if ($parts.Length -ge 2) {
+                    $bytes = [Convert]::FromBase64String($parts[1])
+                    $txt = [System.Text.Encoding]::UTF8.GetString($bytes)
+                    [AirDeckWin32]::TypeUnicode($txt)
+                }
+            }
+            "K" {
+                if ($parts.Length -ge 2) {
+                    $combo = $parts[1].ToLower()
+                    if ($combo -eq "win+l") {
+                        [AirDeckWin32]::LockWorkStation() | Out-Null
+                    } else {
+                        $tokens = $combo.Split([char[]]@('+'))
+                        $vks = New-Object 'System.Collections.Generic.List[uint16]'
+                        foreach ($t in $tokens) {
+                            if ($vkMap.ContainsKey($t)) {
+                                $vks.Add($vkMap[$t])
+                            }
                         }
-                    }
-                    if ($vks.Count -gt 0) {
-                        [AirDeckWin32]::TapCombo($vks.ToArray())
+                        if ($vks.Count -gt 0) {
+                            [AirDeckWin32]::TapCombo($vks.ToArray())
+                        }
                     }
                 }
             }
         }
+    } catch {
+        [Console]::Error.WriteLine($_.Exception.Message)
     }
 }

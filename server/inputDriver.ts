@@ -10,6 +10,7 @@ export type MouseButton = 'left' | 'right' | 'middle';
 export class InputDriver {
   private proc: ChildProcessWithoutNullStreams | null = null;
   private ready = false;
+  public desktopAccessOk = true;
   private queue: string[] = [];
 
   constructor() {
@@ -35,7 +36,14 @@ export class InputDriver {
       const text = chunk.toString('utf8');
       if (!this.ready && text.includes('READY')) {
         this.ready = true;
-        console.log('[AirDeck] Windows fare & klavye motoru hazır (<1ms gecikme).');
+        this.desktopAccessOk = !text.includes('RESTRICTED');
+        if (this.desktopAccessOk) {
+          console.log('[AirDeck] Windows fare & klavye motoru hazır (<1ms gecikme).');
+        } else {
+          console.warn(
+            '[AirDeck] UYARI: Sunucu kısıtlı/arka plan oturumunda başlatıldığı için Windows fare/klavye kontrolünü engelliyor! Klasördeki baslat.bat dosyasına çift tıklayarak kendi masaüstünüzde başlatın.',
+          );
+        }
         for (const cmd of this.queue) {
           this.writeLine(cmd);
         }

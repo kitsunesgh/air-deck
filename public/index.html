@@ -24,31 +24,46 @@
         <div id="statusPill" class="status-pill">Bağlanıyor…</div>
       </header>
 
+      <!-- Warning banner if server was launched in restricted/sandboxed session -->
+      <div id="restrictedWarn" class="warn-banner hidden">
+        ⚠️ Sunucu kısıtlı oturumda çalışıyor (fare/klavye engelli). PC’de <strong>baslat.bat</strong> dosyasına çift tıklayarak başlatın.
+      </div>
+
       <!-- Main Views -->
       <main class="view-stack">
-        <!-- 1. TOUCHPAD VIEW -->
+        <!-- 1. ALL-IN-ONE BED REMOTE & TOUCHPAD -->
         <section id="view-touchpad" class="view active">
-          <div class="quick-type-row">
+          <!-- 1-Tap Bed Quick Controls (Volume, Play/Pause, Fullscreen, Esc) -->
+          <div class="quick-media-strip">
+            <button class="q-btn" data-key="voldown" title="Ses Kıs">🔉</button>
+            <button class="q-btn" data-key="mute" title="Sessiz">🔇</button>
+            <button class="q-btn primary" data-key="playpause" title="Oynat / Durdur">⏯</button>
+            <button class="q-btn" data-key="volup" title="Ses Aç">🔊</button>
+            <button class="q-btn" data-key="f" title="Tam Ekran">⛶</button>
+            <button class="q-btn" data-key="escape" title="Esc">Esc</button>
+          </div>
+
+          <!-- Easy Turkish Typing Bar -->
+          <form id="quickTypeForm" class="quick-type-row">
             <input
               id="quickTypeInput"
               class="live-input"
               type="text"
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="off"
-              spellcheck="false"
-              placeholder="Hızlı yaz (Türkçe destekli)…"
+              placeholder="Yaz ve Gönder’e bas (Türkçe)…"
+              enterkeyhint="send"
             />
-            <button class="icon-btn" data-key="backspace" title="Sil">⌫</button>
-            <button class="icon-btn" data-key="enter" title="Enter">↵</button>
-          </div>
+            <button type="submit" class="icon-btn send-btn" title="Bilgisayara yaz">Yaz</button>
+            <button type="button" class="icon-btn" data-key="backspace" title="Sil">⌫</button>
+            <button type="button" class="icon-btn" data-key="enter" title="Enter">↵</button>
+          </form>
 
+          <!-- Giant Touchpad + One-Thumb Scroll Strip -->
           <div class="pad-wrapper">
             <div id="touchpad" class="touchpad">
               <div id="padRipple" class="pad-ripple"></div>
               <div class="pad-hint">
-                <strong>1 parmak:</strong> Fareyi oynat / Dokun: Sol Tık<br />
-                <strong>2 parmak:</strong> Dokun: Sağ Tık / Kaydır: Scroll
+                <strong>Sürükle:</strong> Fareyi oynat<br />
+                <strong>Dokun:</strong> Sol Tık · <strong>2 Parmak:</strong> Sağ Tık & Kaydır
               </div>
             </div>
             <div id="scrollStrip" class="scroll-strip" title="Tek parmakla kaydırma şeridi">
@@ -58,6 +73,7 @@
             </div>
           </div>
 
+          <!-- Big Thumb Mouse Buttons -->
           <div class="mouse-row">
             <button id="btnLeftClick" class="pad-btn">Sol Tık</button>
             <button id="btnDragLock" class="pad-btn">Sürükle</button>
@@ -65,48 +81,28 @@
           </div>
         </section>
 
-        <!-- 2. KEYBOARD & SHORTCUTS VIEW -->
-        <section id="view-keyboard" class="view">
+        <!-- 2. SHORTCUTS, ARROWS & SLEEP TIMER -->
+        <section id="view-shortcuts" class="view">
           <div class="section-card">
-            <div class="section-title">Metin Gönder (Türkçe Klavye / Sesle Yazım)</div>
-            <div class="quick-type-row">
-              <input
-                id="sendTextInput"
-                class="live-input"
-                type="text"
-                placeholder="Cümle veya link yazıp Gönder’e bas…"
-              />
-              <button id="btnSendText" class="icon-btn" style="background: var(--accent); border-color: var(--accent);">
-                Gönder
-              </button>
-            </div>
-          </div>
-
-          <div class="section-card">
-            <div class="section-title">Özel Tuşlar</div>
-            <div class="key-grid">
-              <button class="key-btn" data-key="escape">Esc</button>
-              <button class="key-btn" data-key="tab">Tab</button>
-              <button class="key-btn" data-key="space">Boşluk</button>
-              <button class="key-btn" data-key="backspace">⌫ Sil</button>
-              <button class="key-btn" data-key="win">Win</button>
-              <button class="key-btn" data-key="f11">F11</button>
-              <button class="key-btn" data-key="delete">Del</button>
-              <button class="key-btn" data-key="enter">↵ Enter</button>
-            </div>
-
+            <div class="section-title">Yön & Video Kontrolleri</div>
             <div class="arrow-pad">
-              <div></div>
+              <button class="key-btn" data-key="prev">⏮</button>
               <button class="key-btn" data-key="up">▲</button>
-              <div></div>
-              <button class="key-btn" data-key="left">◄</button>
+              <button class="key-btn" data-key="next">⏭</button>
+              <button class="key-btn" data-key="left">◄ -5sn</button>
               <button class="key-btn" data-key="down">▼</button>
-              <button class="key-btn" data-key="right">►</button>
+              <button class="key-btn" data-key="right">+5sn ►</button>
+            </div>
+            <div class="key-grid" style="margin-top: 4px;">
+              <button class="key-btn" data-key="space">Boşluk</button>
+              <button class="key-btn" data-key="tab">Tab</button>
+              <button class="key-btn" data-key="c">Altyazı (C)</button>
+              <button class="key-btn" data-key="f11">F11</button>
             </div>
           </div>
 
           <div class="section-card">
-            <div class="section-title">Sık Kullanılan Kısayollar</div>
+            <div class="section-title">Hızlı Bilgisayar Kısayolları</div>
             <div class="key-grid">
               <button class="key-btn" data-key="alt+tab">Alt+Tab</button>
               <button class="key-btn" data-key="win+d">Masaüstü</button>
@@ -115,39 +111,12 @@
               <button class="key-btn" data-key="ctrl+c">Kopyala</button>
               <button class="key-btn" data-key="ctrl+v">Yapıştır</button>
               <button class="key-btn" data-key="ctrl+z">Geri Al</button>
-              <button class="key-btn" data-key="alt+f4" style="color: #fca5a5;">Alt+F4</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- 3. MEDIA & BED REMOTE VIEW -->
-        <section id="view-media" class="view">
-          <div class="section-card">
-            <div class="section-title">Oynatma & Video Kumandası</div>
-            <div class="media-hero">
-              <button class="media-btn" data-key="prev">⏮<small>Önceki</small></button>
-              <button class="media-btn primary" data-key="playpause">⏯<small>Oynat / Durdur</small></button>
-              <button class="media-btn" data-key="next">⏭<small>Sonraki</small></button>
-            </div>
-            <div class="key-grid" style="grid-template-columns: repeat(4, 1fr);">
-              <button class="key-btn" data-key="left">⏪ -5sn</button>
-              <button class="key-btn" data-key="right">⏩ +5sn</button>
-              <button class="key-btn" data-key="f">⛶ Tam Ekran</button>
-              <button class="key-btn" data-key="c">CC Altyazı</button>
+              <button class="key-btn" data-key="alt+f4" style="color: #fca5a5;">Kapat (F4)</button>
             </div>
           </div>
 
           <div class="section-card">
-            <div class="section-title">Ses Kontrolü</div>
-            <div class="media-hero">
-              <button class="media-btn" data-key="voldown">🔉<small>Ses Kıs</small></button>
-              <button class="media-btn" data-key="mute">🔇<small>Sessiz</small></button>
-              <button class="media-btn" data-key="volup">🔊<small>Ses Aç</small></button>
-            </div>
-          </div>
-
-          <div class="section-card">
-            <div class="section-title">Yatak Modu — Sistem & Uyku Zamanlayıcı</div>
+            <div class="section-title">Yatak Modu — Ekran & Uyku Zamanlayıcı</div>
             <div class="key-grid" style="grid-template-columns: repeat(2, 1fr);">
               <button class="key-btn" data-key="win+l">🔒 Ekranı Kilitle</button>
               <button class="key-btn" data-sleep="0" style="color: #86efac;">✕ Zamanlayıcı İptal</button>
@@ -157,26 +126,31 @@
           </div>
         </section>
 
-        <!-- 4. SETTINGS VIEW -->
+        <!-- 3. SETTINGS -->
         <section id="view-settings" class="view">
           <div class="section-card">
-            <div class="section-title">Dokunmatik Ayarları</div>
+            <div class="section-title">Dokunmatik & Yazım Ayarları</div>
 
             <div class="setting-row">
               <div class="setting-head">
                 <span>Fare Hassasiyeti</span>
-                <span id="sensVal">1.6x</span>
+                <span id="sensVal">1.8x</span>
               </div>
-              <input id="sensRange" type="range" min="0.6" max="3.2" step="0.1" value="1.6" />
+              <input id="sensRange" type="range" min="0.6" max="3.5" step="0.1" value="1.8" />
             </div>
 
             <div class="setting-row">
               <div class="setting-head">
                 <span>Kaydırma (Scroll) Hızı</span>
-                <span id="scrollVal">1.2x</span>
+                <span id="scrollVal">1.3x</span>
               </div>
-              <input id="scrollRange" type="range" min="0.5" max="3.0" step="0.1" value="1.2" />
+              <input id="scrollRange" type="range" min="0.5" max="3.0" step="0.1" value="1.3" />
             </div>
+
+            <label class="toggle-row">
+              <span>Anlık Yazım (Tuşa bastıkça gönder)</span>
+              <input id="chkLiveType" type="checkbox" />
+            </label>
 
             <label class="toggle-row">
               <span>Doğal Kaydırma (Ters Yön)</span>
@@ -199,19 +173,15 @@
         </section>
       </main>
 
-      <!-- Bottom Thumb Navigation -->
+      <!-- Clean 3-Tab Bottom Navigation -->
       <nav class="bottom-nav">
         <button class="nav-btn active" data-tab="touchpad">
           <span class="nav-icon">🖱️</span>
-          <span>Touchpad</span>
+          <span>Kumanda</span>
         </button>
-        <button class="nav-btn" data-tab="keyboard">
+        <button class="nav-btn" data-tab="shortcuts">
           <span class="nav-icon">⌨️</span>
-          <span>Klavye</span>
-        </button>
-        <button class="nav-btn" data-tab="media">
-          <span class="nav-icon">🎬</span>
-          <span>Medya</span>
+          <span>Kısayollar</span>
         </button>
         <button class="nav-btn" data-tab="settings">
           <span class="nav-icon">⚙️</span>

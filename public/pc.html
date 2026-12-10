@@ -112,6 +112,11 @@
         <span id="statusText">Telefon bağlantısı bekleniyor…</span>
       </div>
 
+      <div id="restrictedBox" class="tip" style="display:none; background:rgba(239,68,68,0.14); border-color:rgba(239,68,68,0.45); color:#fecaca;">
+        <strong>Önemli:</strong> Sunucu kısıtlı/arka plan bir oturumda açıldığı için Windows fare ve klavye kontrolünü engelliyor!
+        Lütfen bu sunucuyu kapatıp klasördeki <strong>baslat.bat</strong> dosyasına doğrudan çift tıklayarak başlatın.
+      </div>
+
       <div class="tip">
         <strong>Telefondan açılmıyorsa:</strong> Windows Güvenlik Duvarı 4545 portunu engelliyor olabilir.
         Yönetici PowerShell’de şu tek komutu çalıştır:<br />
@@ -126,6 +131,7 @@
         document.getElementById('qrImg').src = data.qrDataUrl;
         document.getElementById('urlVal').textContent = data.url.replace('http://', '');
         document.getElementById('pinVal').textContent = data.pin;
+        document.getElementById('restrictedBox').style.display = data.desktopAccessOk === false ? 'block' : 'none';
         updatePhoneCount(data.phoneCount);
       }
 
