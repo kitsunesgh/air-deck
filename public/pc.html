@@ -3,14 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AirDeck — Telefon Eşleştirme Ekranı</title>
+    <title>AirDeck — Telefon Eşleştirme</title>
     <style>
       * { box-sizing: border-box; margin: 0; padding: 0; }
       body {
         min-height: 100vh;
-        background: #0d1117;
-        color: #eef2f7;
-        font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+        background: #101113;
+        color: #ededee;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -18,22 +18,32 @@
       }
       .card {
         width: 100%;
-        max-width: 460px;
-        background: #161b22;
-        border: 1px solid rgba(240, 246, 252, 0.12);
-        border-radius: 22px;
-        padding: 28px;
+        max-width: 440px;
+        background: #17191c;
+        border: 1px solid #2c2f36;
+        border-radius: 18px;
+        padding: 28px 24px;
         text-align: center;
-        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
       }
-      h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
-      .sub { color: #8b949e; font-size: 13.5px; margin-top: 6px; line-height: 1.5; }
+      .brand-row {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .brand-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: #e85d2a;
+      }
+      h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+      .sub { color: #8e929b; font-size: 13px; margin-top: 8px; line-height: 1.5; }
       .qr-box {
         margin: 22px auto;
-        width: 240px;
-        height: 240px;
+        width: 232px;
+        height: 232px;
         background: #ffffff;
-        border-radius: 18px;
+        border-radius: 14px;
         padding: 12px;
         display: flex;
         align-items: center;
@@ -42,54 +52,70 @@
       .qr-box img { width: 100%; height: 100%; display: block; }
       .info-grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-        margin-top: 14px;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 8px;
+        margin-top: 12px;
       }
       .pill {
-        background: #0d1117;
-        border: 1px solid rgba(240, 246, 252, 0.1);
-        border-radius: 12px;
+        background: #0c0d0f;
+        border: 1px solid #2a2d33;
+        border-radius: 10px;
         padding: 10px;
       }
-      .label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #8b949e; }
-      .val { font-family: ui-monospace, Menlo, monospace; font-size: 15px; font-weight: 700; margin-top: 4px; color: #f8fafc; }
+      .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; color: #8e929b; font-family: ui-monospace, Menlo, monospace; }
+      .val { font-family: ui-monospace, Menlo, monospace; font-size: 14.5px; font-weight: 700; margin-top: 4px; color: #f5f5f5; }
       .status {
         margin-top: 16px;
         display: inline-flex;
         align-items: center;
         gap: 8px;
         padding: 7px 14px;
-        border-radius: 999px;
-        font-size: 13px;
+        border-radius: 9px;
+        font-size: 12.5px;
         font-weight: 600;
-        background: rgba(59, 130, 246, 0.15);
-        color: #93c5fd;
+        background: #202328;
+        border: 1px solid #2c3038;
+        color: #c7cbd4;
       }
       .status.connected {
-        background: rgba(34, 197, 94, 0.16);
-        color: #86efac;
+        background: #16241c;
+        border-color: rgba(56, 161, 105, 0.45);
+        color: #8fd1a6;
       }
-      .dot { width: 8px; height: 8px; border-radius: 999px; background: currentColor; }
+      .dot { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
       .tip {
-        margin-top: 18px;
-        padding: 12px;
-        border-radius: 12px;
-        background: rgba(245, 158, 11, 0.09);
-        border: 1px solid rgba(245, 158, 11, 0.25);
-        color: #fcd34d;
-        font-size: 12px;
+        margin-top: 16px;
+        padding: 11px 12px;
+        border-radius: 10px;
+        background: #121316;
+        border: 1px solid #2a2d33;
+        color: #9ea3ad;
+        font-size: 11.5px;
         line-height: 1.5;
         text-align: left;
+      }
+      code {
+        display: block;
+        margin-top: 6px;
+        padding: 7px 8px;
+        border-radius: 7px;
+        background: #0c0d0f;
+        color: #ededee;
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 11px;
+        word-break: break-all;
       }
     </style>
   </head>
   <body>
     <div class="card">
-      <h1>AirDeck</h1>
+      <div class="brand-row">
+        <span class="brand-dot"></span>
+        <h1>AirDeck</h1>
+      </div>
       <p class="sub">
-        Telefonunun kamerasıyla QR kodu okut (aynı Wi-Fi ağında olmalısın).<br />
-        Uygulama kurmadan doğrudan tarayıcıda açılır.
+        Aynı Wi-Fi ağındayken telefon kamerasıyla QR kodu okut.<br />
+        Ekstra uygulama kurmadan tarayıcıda açılır.
       </p>
 
       <div class="qr-box">
@@ -112,15 +138,14 @@
         <span id="statusText">Telefon bağlantısı bekleniyor…</span>
       </div>
 
-      <div id="restrictedBox" class="tip" style="display:none; background:rgba(239,68,68,0.14); border-color:rgba(239,68,68,0.45); color:#fecaca;">
-        <strong>Önemli:</strong> Sunucu kısıtlı/arka plan bir oturumda açıldığı için Windows fare ve klavye kontrolünü engelliyor!
-        Lütfen bu sunucuyu kapatıp klasördeki <strong>baslat.bat</strong> dosyasına doğrudan çift tıklayarak başlatın.
+      <div id="restrictedBox" class="tip" style="display:none; border-color:rgba(217,72,72,0.5); color:#f8b4b4;">
+        <strong>Uyarı:</strong> Sunucu kısıtlı bir oturumda açıldığı için Windows fare ve klavyeyi engelliyor.
+        Bu pencereyi kapatıp klasördeki <strong>baslat.bat</strong> dosyasına çift tıklayarak başlatın.
       </div>
 
       <div class="tip">
-        <strong>Telefondan açılmıyorsa:</strong> Windows Güvenlik Duvarı 4545 portunu engelliyor olabilir.
-        Yönetici PowerShell’de şu tek komutu çalıştır:<br />
-        <code style="color:#fff;">New-NetFirewallRule -DisplayName "AirDeck" -Direction Inbound -Protocol TCP -LocalPort 4545 -Action Allow</code>
+        Telefondan açılmıyorsa Yönetici PowerShell’de 4545 portuna bir kez izin ver:
+        <code>New-NetFirewallRule -DisplayName "AirDeck" -Direction Inbound -Protocol TCP -LocalPort 4545 -Action Allow</code>
       </div>
     </div>
 

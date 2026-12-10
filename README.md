@@ -1,76 +1,66 @@
-# AirDeck — Telefonunu Kablosuz Mouse, Klavye & Yatak Kumandasına Çevir
+# AirDeck
 
-> Yatağında veya koltuğunda uzanırken bilgisayarına kalkmadan eriş: **Telefona hiçbir uygulama kurmadan**, aynı Wi-Fi üzerinden sadece QR kodu okutarak telefon ekranını düşük gecikmeli **dokunmatik touchpad, tam Türkçe klavye ve medya/uyku kumandasına** dönüştür.
+Telefonunuzu aynı Wi-Fi üzerinden bilgisayara bağlayıp **kablosuz mouse, Türkçe klavye, medya kumandası ve yatay oyun kolu** olarak kullanmanızı sağlayan küçük, yerel bir araç.
 
-![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011-2563eb?style=flat-square)
-![Bağlantı](https://img.shields.io/badge/Wi--Fi-WebSocket%20%3C1ms-22c55e?style=flat-square)
-![Kurulum](https://img.shields.io/badge/Telefon-Uygulama%20Gerektirmez%20(PWA)-f59e0b?style=flat-square)
-![Lisans](https://img.shields.io/badge/Lisans-MIT-64748b?style=flat-square)
+Telefona herhangi bir uygulama indirmeniz gerekmez; bilgisayarda `baslat.bat` dosyasını açıp ekrandaki QR kodu okutmanız yeterlidir.
 
 ---
 
-## Ne İşe Yarar?
+## Özellikler
 
-- **Telefona Uygulama Kurulumu Yok:** Bilgisayarda tek komut çalışır, telefon kamerasıyla QR kodu okutunca doğrudan tarayıcıda açılır. İstersen *"Ana Ekrana Ekle"* diyerek tam ekran uygulama gibi kullanabilirsin.
-- **Akıcı Çoklu Dokunmatik Touchpad:**
-  - **1 parmak sürükle:** Hıza duyarlı (ivmeli) hassas fare hareketi.
-  - **Tek dokunuş:** Sol tık · **Çift dokunuş:** Çift tık.
-  - **2 parmak dokunuş:** Sağ tık · **2 parmak kaydırma:** Sayfa kaydırma (scroll).
-  - **Sağ kenar kaydırma şeridi:** Yatarken tek başparmakla zahmetsiz kaydırma.
-  - **Sürükle Kilidi:** Pencere taşımak veya metin seçmek için tek tıkla tut/bırak.
-- **Tam Türkçe Klavye & Sesle Yazım Desteği:** Telefonun kendi klavyesini (otomatik düzeltme, kaydırarak yazma, sesle dikte) kullanır; Win32 Unicode girişi sayesinde **`ğ, ü, ş, ı, İ, ö, ç`** karakterleri klavye düzeninden bağımsız eksiksiz yazılır.
-- **Tam Ekran Yatay Oyun Modu (Genel WASD & League of Legends):**
-  - **Genel WASD (3D / Aksiyon / Hikaye):** Sol başparmakta dinamik sanal joystick (`WASD` + ileri itince otomatik `Shift` koşu) ve `L2 Nişan`, sağ yarıda 360° kamera bakışı + `R2 Ateş` + el altı kavisli aksiyon düğmeleri (`Space`, `E`, `F`, `R`, `Q`, `C`, `Ctrl`).
-  - **League of Legends (LoL):** Sol elde el altı düzeninde büyük `Q W E R` yetenek tuşları, `D F` sihirdar büyüleri, `1-4` eşya/totem, `B` üs, `P` mağaza, `A` saldırı ve `Space` kamera ortalama; sağ elde tek dokunuşla **Sağ Tık (Yürü / Saldır)** yapan hassas imleç yüzeyi.
-  - **Donanım ScanCode Desteği (`KEYEVENTF_SCANCODE`):** DirectInput / RawInput kullanan AAA oyunlarda basılı tutulan tuşlar eksiksiz çalışır; bağlantı koparsa tüm tuşlar otomatik bırakılır.
-- **Yatak / Film Kumandası & Konfor Özellikleri:** Ses aç/kıs/sessiz (basılı tutunca akıcı tekrar), oynat/duraklat, `-5sn` / `+5sn`, Tam Ekran (`F`), Altyazı (`C`), **Gece Kısık Ekran Modu**, **Sol/Sağ El Scroll Şeridi**, **Ekranı Açık Tut (Wake Lock)**, Ekranı Kilitle (`Win+L`) ve **15 / 30 / 60 / 90 dk sonra bilgisayarı kapatma (uyku zamanlayıcı)**.
-- **4 Haneli PIN Güvenliği & %100 Yerel:** Bulut yok, hesap yok, veri internetten geçmez. Sadece aynı Wi-Fi ağında ve PIN koduyla (veya QR kodla) erişilebilir.
-- **Ekstra C++ Derleyicisi Gerektirmez:** `robotjs` / `node-gyp` derleme hataları olmadan Windows’un kendi `user32.dll` (`SendInput`) API’si üzerinden `<1 ms` tepki süresiyle çalışır.
+- **Uygulama Kurmadan Çalışır:** Telefon tarayıcısında açılır. İsterseniz *"Ana Ekrana Ekle"* diyerek tam ekran uygulama gibi kullanabilirsiniz.
+- **Hassas Touchpad:**
+  - 1 parmak sürükle → İvmeli fare hareketi
+  - Tek dokunuş → Sol tık · Çift dokunuş → Çift tık
+  - 2 parmak dokunuş → Sağ tık · 2 parmak sürükle → Kaydırma (scroll)
+  - 3 parmak dokunuş → Orta tık (linki yeni sekmede aç / sekmeyi kapat)
+  - Kenar kaydırma şeridi → Yatarken tek elle kaydırma (sağ/sol ele göre yer değiştirilebilir)
+  - Sürükle kilidi (`Tut`) → Pencere taşıma ve metin seçme
+- **Türkçe Klavye & Sesle Yazım:** Telefonun kendi klavyesi ve sesle diktesiyle doğrudan bilgisayara yazar. Win32 Unicode girişi sayesinde `ğ, ü, ş, ı, İ, ö, ç` karakterleri klavye düzeninden bağımsız eksiksiz gider. İsterseniz *Ayarlar*’dan **Gönderince Otomatik Enter** veya **Anlık Yazım** açabilirsiniz.
+- **Yatay Oyun Modu (2 Profil):**
+  - **Genel WASD:** Sol elde parmağınızın altında açılan sanal `WASD` joystick (en dışa itince otomatik `Shift` koşu), `L2 Nişan`, `Eğil (C)`, `Ctrl`; sağ elde 360° kamera bakışı, `R2 Ateş` ve el altı kavisli `Space`, `E`, `F`, `R`, `Q`.
+  - **League of Legends (LoL):** Sol elde `Q W E R`, `D F`, `1–4`, `Üs (B)`, `Mağaza (P)`, `Saldır (A)`, `Space`; sağ elde tek dokunuşla **Sağ Tık (Yürü/Saldır)** yapan imleç yüzeyi.
+  - Oyunlar için donanım `ScanCode` (`KEYEVENTF_SCANCODE`) kullanır; bağlantı koparsa basılı tüm tuşları otomatik bırakır.
+- **Gece & Yatak Konforu:** Mat donanım tasarımı, tek dokunuşla **Gece Kısık Ekran Modu**, **Ekranı Açık Tut (Wake Lock)**, ses/silme/ok tuşlarında **basılı tutunca akıcı tekrar** ve **15 / 30 / 60 / 90 dk kapatma zamanlayıcısı**.
+- **%100 Yerel & PIN Korumalı:** Bulut veya hesap yok; veri yalnızca kendi Wi-Fi ağınızda kalır ve 4 haneli PIN ile korunur.
 
 ---
 
-## Kurulum (2 Dakika)
+## Kurulum
 
 ### Gereksinimler
-- **Windows 10 veya 11**
-- **Node.js 20+** ([nodejs.org](https://nodejs.org))
-- Bilgisayar ve telefonun **aynı Wi-Fi ağına** bağlı olması
+- Windows 10 veya 11
+- Node.js 20+ ([nodejs.org](https://nodejs.org))
+- Bilgisayar ve telefonun aynı Wi-Fi ağında olması
 
-### 1. Projeyi İndir ve Bağımlılıkları Yükle
+### Adımlar
 
 ```bash
 git clone https://github.com/kitsunesgh/air-deck.git
 cd air-deck
 npm install
-```
-
-### 2. Başlat
-
-```bash
 npm start
 ```
 
-> **Windows için daha kolay yol:** Klasördeki **`baslat.bat`** dosyasına çift tıklayabilirsin. Sunucuyu başlatır ve QR kodlu eşleştirme ekranını (`http://localhost:4545/pc`) otomatik açar.
+Alternatif olarak klasördeki **`baslat.bat`** dosyasına çift tıklayabilirsiniz; sunucuyu başlatır ve QR kod ekranını (`http://localhost:4545/pc`) otomatik açar.
 
-### 3. Telefonunu Bağla
-1. Terminalde veya **`http://localhost:4545/pc`** ekranında çıkan **QR kodu** telefonunun kamerasıyla okut.
-2. QR kodun içinde güvenlik PIN’i hazır geldiği için telefonun tek dokunuşta otomatik bağlanır.
-3. İstersen sabit bir PIN kullanmak için ortam değişkeni verebilirsin:
-   ```powershell
-   $env:AIRDECK_PIN="2580"; npm start
-   ```
+Sabit bir PIN kullanmak isterseniz:
+```powershell
+$env:AIRDECK_PIN="2580"; npm start
+```
 
 ---
 
-## Telefondan Bağlanmıyorsa? (Windows Güvenlik Duvarı)
+## Sık Karşılaşılan Durumlar
 
-Windows Güvenlik Duvarı yerel ağdan gelen `4545` portunu ilk seferde engelleyebilir. Yönetici olarak açtığın PowerShell’de şu tek komutu bir kez çalıştırman yeterli:
-
+**Telefondan sayfa açılmıyorsa:**  
+Windows Güvenlik Duvarı `4545` portunu engelliyor olabilir. Yönetici PowerShell’de şu komutu bir kez çalıştırın:
 ```powershell
 New-NetFirewallRule -DisplayName "AirDeck" -Direction Inbound -Protocol TCP -LocalPort 4545 -Action Allow
 ```
 
-> **İpucu:** Telefon tarayıcısında menüden **"Ana Ekrana Ekle"** (iOS Safari: *Paylaş → Ana Ekrana Ekle*, Android Chrome: *⋮ → Ana ekrana ekle*) yaparsan AirDeck tam ekran yerel uygulama gibi açılır.
+**Telefon bağlanıyor ama fare oynamıyorsa:**  
+Sunucunun kısıtlı/arka plan bir servis yerine doğrudan kendi masaüstü oturumunuzda (`baslat.bat` ile) çalıştığından emin olun.
 
 ---
 
@@ -79,15 +69,15 @@ New-NetFirewallRule -DisplayName "AirDeck" -Direction Inbound -Protocol TCP -Loc
 ```text
 air-deck/
 ├── server/
-│   ├── index.ts              # Express + WebSocket (/ws) sunucusu, LAN IP tespiti, QR & PIN doğrulama
-│   ├── inputDriver.ts        # Kalıcı Windows girdi sürücüsü köprüsü ve kapatma zamanlayıcısı
-│   └── winInputHelper.ps1    # Win32 SendInput (fare, scroll, Unicode Türkçe metin, kısayol, medya)
+│   ├── index.ts              # Express + WebSocket (/ws) sunucusu, LAN IP, QR & PIN
+│   ├── inputDriver.ts        # Windows girdi sürücüsü köprüsü ve kapatma zamanlayıcısı
+│   └── winInputHelper.ps1    # Win32 SendInput (fare, scroll, Unicode, ScanCode oyun tuşları)
 ├── public/
-│   ├── index.html            # Telefon PWA arayüzü (Touchpad, Klavye, Medya, Ayarlar)
-│   ├── app.js                # Çoklu dokunmatik ivmeli touchpad ve WebSocket istemcisi
-│   ├── styles.css            # Gece kullanıma uygun OLED koyu tema
-│   ├── pc.html               # Bilgisayar QR eşleştirme ve canlı bağlantı ekranı
-│   └── manifest.json         # PWA tam ekran tanımı
+│   ├── index.html            # Telefon PWA arayüzü (Kumanda, Oyun, Kısayollar, Ayarlar)
+│   ├── app.js                # Çoklu dokunmatik trackpad, joystick, LoL modu ve WebSocket istemcisi
+│   ├── styles.css            # Mat donanım koyu arayüz stilleri
+│   ├── pc.html               # PC QR eşleştirme ekranı
+│   └── manifest.json         # PWA tanımı
 └── baslat.bat                # Windows tek tık başlatıcı
 ```
 
