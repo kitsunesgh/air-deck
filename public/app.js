@@ -5,7 +5,7 @@ const settings = {
   scrollSpeed: Number(localStorage.getItem('ad_scroll') || 1.3),
   gameSens: Number(localStorage.getItem('ad_gamesens') || 2.4),
   autoSprint: localStorage.getItem('ad_autosprint') !== '0',
-  gamePreset: localStorage.getItem('ad_gamepreset') || 'tlou',
+  gamePreset: localStorage.getItem('ad_gamepreset') === 'lol' ? 'lol' : 'wasd',
   autoEnter: localStorage.getItem('ad_autoenter') === '1',
   liveType: localStorage.getItem('ad_livetype') === '1',
   wakeLock: localStorage.getItem('ad_wakelock') !== '0',
@@ -661,23 +661,23 @@ document.getElementById('btnReconnect').addEventListener('click', () => {
 });
 
 // ========================
-// GAME MODE: VIRTUAL ANALOG JOYSTICK (WASD + AUTO-SPRINT) & 360 CAMERA LOOK
+// GAME MODE: LANDSCAPE WASD + LEAGUE OF LEGENDS (LoL)
 // ========================
 const gameOverlay = document.getElementById('gameOverlay');
-const gameStageStandard = document.getElementById('gameStageStandard');
-const gameStageRacing = document.getElementById('gameStageRacing');
+const gameStageWasd = document.getElementById('gameStageWasd');
+const gameStageLol = document.getElementById('gameStageLol');
+const gameTopLeftWasd = document.getElementById('gameTopLeftWasd');
+const gameTopLeftLol = document.getElementById('gameTopLeftLol');
+const btnSwitchGameMode = document.getElementById('btnSwitchGameMode');
 const gameLeftZone = document.getElementById('gameLeftZone');
 const gameRightZone = document.getElementById('gameRightZone');
+const lolTrackpad = document.getElementById('lolTrackpad');
 const joyBase = document.getElementById('joyBase');
 const joyKnob = document.getElementById('joyKnob');
 const gameSensRange = document.getElementById('gameSensRange');
 const gameSensVal = document.getElementById('gameSensVal');
 const gameOverlaySens = document.getElementById('gameOverlaySens');
 const chkAutoSprint = document.getElementById('chkAutoSprint');
-const btnL1 = document.getElementById('btnL1');
-const btnR1 = document.getElementById('btnR1');
-const btnGameCrouch = document.getElementById('btnGameCrouch');
-const gameActionCluster = document.getElementById('gameActionCluster');
 
 function updateGameSensUI() {
   const txt = `${settings.gameSens.toFixed(1)}x`;
@@ -712,53 +712,19 @@ chkAutoSprint.addEventListener('change', () => {
 });
 
 function applyGamePreset(preset) {
-  settings.gamePreset = preset;
-  localStorage.setItem('ad_gamepreset', preset);
+  const safePreset = preset === 'lol' ? 'lol' : 'wasd';
+  settings.gamePreset = safePreset;
+  localStorage.setItem('ad_gamepreset', safePreset);
   document.querySelectorAll('.preset-card').forEach((c) => {
-    c.classList.toggle('active', c.dataset.preset === preset);
+    c.classList.toggle('active', c.dataset.preset === safePreset);
   });
 
-  if (preset === 'racing') {
-    gameStageStandard.style.display = 'none';
-    gameStageRacing.style.display = 'grid';
-    return;
-  }
-
-  gameStageStandard.style.display = 'grid';
-  gameStageRacing.style.display = 'none';
-
-  if (preset === 'fps') {
-    btnL1.dataset.ghold = 'shift';
-    btnL1.innerHTML = 'L1 · KOŞ<small>Shift Tut</small>';
-    btnR1.dataset.gkey = 'g';
-    btnR1.innerHTML = 'R1 · BOMBA<small>G Tuşu</small>';
-    btnGameCrouch.dataset.gkey = 'ctrl';
-    btnGameCrouch.textContent = 'Eğil (Ctrl)';
-    gameActionCluster.innerHTML = `
-      <button class="act-btn" data-gkey="r">Şarjör<small>R</small></button>
-      <button class="act-btn" data-gkey="e">Kullan<small>E</small></button>
-      <button class="act-btn" data-gkey="f">Bıçak<small>F</small></button>
-      <button class="act-btn" data-gkey="g">Bomba<small>G</small></button>
-      <button class="act-btn" data-ghold="ctrl">Eğil<small>Ctrl</small></button>
-      <button class="act-btn" data-ghold="space">Zıpla<small>Space</small></button>
-    `;
-  } else {
-    // The Last of Us Preset
-    btnL1.dataset.ghold = 'q';
-    btnL1.innerHTML = 'L1 · DİNLE<small>Q Tut</small>';
-    btnR1.dataset.gkey = 'f';
-    btnR1.innerHTML = 'R1 · DÖVÜŞ<small>F Tuşu</small>';
-    btnGameCrouch.dataset.gkey = 'c';
-    btnGameCrouch.textContent = 'Eğil (C)';
-    gameActionCluster.innerHTML = `
-      <button class="act-btn" data-gkey="r">Şarjör<small>R</small></button>
-      <button class="act-btn" data-gkey="e">Topla<small>E</small></button>
-      <button class="act-btn" data-gkey="f">Dövüş<small>F</small></button>
-      <button class="act-btn" data-ghold="q">Dinle<small>Q</small></button>
-      <button class="act-btn" data-gkey="c">Eğil<small>C</small></button>
-      <button class="act-btn" data-ghold="space">Zıpla<small>Space</small></button>
-    `;
-  }
+  const isLol = safePreset === 'lol';
+  gameStageWasd.style.display = isLol ? 'none' : 'grid';
+  gameStageLol.style.display = isLol ? 'grid' : 'none';
+  gameTopLeftWasd.style.display = isLol ? 'none' : 'flex';
+  gameTopLeftLol.style.display = isLol ? 'flex' : 'none';
+  btnSwitchGameMode.textContent = isLol ? 'Mod: LoL' : 'Mod: WASD';
   bindGameButtons();
 }
 
@@ -767,6 +733,13 @@ document.querySelectorAll('.preset-card').forEach((card) => {
     vibrate(8);
     applyGamePreset(card.dataset.preset);
   });
+});
+
+btnSwitchGameMode.addEventListener('click', () => {
+  resetJoystick();
+  send({ type: 'release_all' });
+  applyGamePreset(settings.gamePreset === 'lol' ? 'wasd' : 'lol');
+  vibrate(10);
 });
 
 // Track held WASD + Sprint keys cleanly so we only send deltas (zero key spam!)
@@ -942,6 +915,82 @@ const onCamEnd = (e) => {
 };
 gameRightZone.addEventListener('touchend', onCamEnd);
 gameRightZone.addEventListener('touchcancel', onCamEnd);
+
+// LoL Dedicated Cursor Pad: Smooth cursor move, 1-finger tap = Right Click (Move/Attack!), 2-finger tap = Left Click!
+const lolTouches = new Map();
+let lolStartTime = 0;
+let lolMaxCount = 0;
+let lolDist = 0;
+let lolAccumX = 0;
+let lolAccumY = 0;
+
+lolTrackpad.addEventListener(
+  'touchstart',
+  (e) => {
+    e.preventDefault();
+    if (lolTouches.size === 0) {
+      lolStartTime = performance.now();
+      lolMaxCount = 0;
+      lolDist = 0;
+      lolAccumX = 0;
+      lolAccumY = 0;
+    }
+    for (const t of e.changedTouches) {
+      lolTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+    }
+    lolMaxCount = Math.max(lolMaxCount, lolTouches.size);
+  },
+  { passive: false },
+);
+
+lolTrackpad.addEventListener(
+  'touchmove',
+  (e) => {
+    e.preventDefault();
+    if (e.touches.length === 1 && lolMaxCount === 1) {
+      const t = e.touches[0];
+      const prev = lolTouches.get(t.identifier);
+      if (prev) {
+        const dx = t.clientX - prev.x;
+        const dy = t.clientY - prev.y;
+        const d = Math.hypot(dx, dy);
+        lolDist += d;
+        const accel = 1 + Math.min(1.6, d * 0.04);
+        lolAccumX += dx * settings.gameSens * 0.85 * accel;
+        lolAccumY += dy * settings.gameSens * 0.85 * accel;
+        const mx = Math.trunc(lolAccumX);
+        const my = Math.trunc(lolAccumY);
+        if (mx !== 0 || my !== 0) {
+          lolAccumX -= mx;
+          lolAccumY -= my;
+          send({ type: 'move', dx: mx, dy: my });
+        }
+      }
+      lolTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+    }
+  },
+  { passive: false },
+);
+
+const onLolEnd = (e) => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    lolTouches.delete(t.identifier);
+  }
+  if (lolTouches.size === 0) {
+    const dur = performance.now() - lolStartTime;
+    if (lolDist < 12 && dur < 260) {
+      vibrate(8);
+      if (lolMaxCount >= 2) {
+        send({ type: 'click', button: 'left' });
+      } else {
+        send({ type: 'click', button: 'right' });
+      }
+    }
+  }
+};
+lolTrackpad.addEventListener('touchend', onLolEnd, { passive: false });
+lolTrackpad.addEventListener('touchcancel', onLolEnd, { passive: false });
 
 // Multi-Touch Game Buttons (Tap keys, Hold keys, Hold mouse L2/R2!)
 function bindGameButtons() {

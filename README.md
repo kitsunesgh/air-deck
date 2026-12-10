@@ -19,11 +19,10 @@
   - **Sağ kenar kaydırma şeridi:** Yatarken tek başparmakla zahmetsiz kaydırma.
   - **Sürükle Kilidi:** Pencere taşımak veya metin seçmek için tek tıkla tut/bırak.
 - **Tam Türkçe Klavye & Sesle Yazım Desteği:** Telefonun kendi klavyesini (otomatik düzeltme, kaydırarak yazma, sesle dikte) kullanır; Win32 Unicode girişi sayesinde **`ğ, ü, ş, ı, İ, ö, ç`** karakterleri klavye düzeninden bağımsız eksiksiz yazılır.
-- **Tam Ekran Yatay Oyun Modu (The Last of Us, FPS, Yarış):**
-  - **Sol yarıda dinamik sanal joystick (`WASD`):** Parmağını nereye koyarsan orada açılır; 8 yönlü akıcı hareket ve en dışa itince otomatik koşu (`Shift`).
-  - **Sağ yarıda 360° kamera bakışı:** Ham göreli fare hareketi (`SendInput`) ile oyun kamerasını akıcı döndürme.
-  - **Oyunlara Özel Donanım ScanCode Desteği (`KEYEVENTF_SCANCODE`):** DirectInput / RawInput kullanan AAA oyunlarda (*The Last of Us, GTA, Cyberpunk, FPS*) basılı tutulan tuşlar eksiksiz çalışır; bağlantı koparsa tüm tuşlar otomatik bırakılır.
-  - **Hazır Profiller:** *The Last of Us* (L2 Nişan, R2 Ateş, L1 Dinleme `Q`, R1 Dövüş `F`, Topla `E`, Eğil `C`, Şarjör `R`, Zıpla `Space`, Fener `T`, Çanta `Tab`, Silahlar `1-4`), *Genel FPS* ve *Yarış / Araba*.
+- **Tam Ekran Yatay Oyun Modu (Genel WASD & League of Legends):**
+  - **Genel WASD (3D / Aksiyon / Hikaye):** Sol başparmakta dinamik sanal joystick (`WASD` + ileri itince otomatik `Shift` koşu) ve `L2 Nişan`, sağ yarıda 360° kamera bakışı + `R2 Ateş` + el altı kavisli aksiyon düğmeleri (`Space`, `E`, `F`, `R`, `Q`, `C`, `Ctrl`).
+  - **League of Legends (LoL):** Sol elde el altı düzeninde büyük `Q W E R` yetenek tuşları, `D F` sihirdar büyüleri, `1-4` eşya/totem, `B` üs, `P` mağaza, `A` saldırı ve `Space` kamera ortalama; sağ elde tek dokunuşla **Sağ Tık (Yürü / Saldır)** yapan hassas imleç yüzeyi.
+  - **Donanım ScanCode Desteği (`KEYEVENTF_SCANCODE`):** DirectInput / RawInput kullanan AAA oyunlarda basılı tutulan tuşlar eksiksiz çalışır; bağlantı koparsa tüm tuşlar otomatik bırakılır.
 - **Yatak / Film Kumandası & Konfor Özellikleri:** Ses aç/kıs/sessiz (basılı tutunca akıcı tekrar), oynat/duraklat, `-5sn` / `+5sn`, Tam Ekran (`F`), Altyazı (`C`), **Gece Kısık Ekran Modu**, **Sol/Sağ El Scroll Şeridi**, **Ekranı Açık Tut (Wake Lock)**, Ekranı Kilitle (`Win+L`) ve **15 / 30 / 60 / 90 dk sonra bilgisayarı kapatma (uyku zamanlayıcı)**.
 - **4 Haneli PIN Güvenliği & %100 Yerel:** Bulut yok, hesap yok, veri internetten geçmez. Sadece aynı Wi-Fi ağında ve PIN koduyla (veya QR kodla) erişilebilir.
 - **Ekstra C++ Derleyicisi Gerektirmez:** `robotjs` / `node-gyp` derleme hataları olmadan Windows’un kendi `user32.dll` (`SendInput`) API’si üzerinden `<1 ms` tepki süresiyle çalışır.

@@ -878,13 +878,13 @@ input[type='range'] {
 }
 
 .game-topbar {
-  height: 44px;
-  padding: 4px 10px;
+  height: 36px;
+  padding: 3px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  background: rgba(17, 22, 31, 0.92);
+  background: rgba(13, 17, 24, 0.94);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
   z-index: 5;
@@ -898,13 +898,13 @@ input[type='range'] {
 }
 
 .g-pill {
-  height: 30px;
+  height: 27px;
   padding: 0 9px;
-  border-radius: 8px;
+  border-radius: 7px;
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--text);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
@@ -928,43 +928,62 @@ input[type='range'] {
   color: #fca5a5;
 }
 
+.rotate-hint {
+  display: none;
+  background: rgba(59, 130, 246, 0.16);
+  border-bottom: 1px solid rgba(59, 130, 246, 0.35);
+  color: #bfdbfe;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  padding: 5px 10px;
+  flex-shrink: 0;
+}
+
+@media (orientation: portrait) {
+  .rotate-hint {
+    display: block;
+  }
+}
+
+/* ==========================================
+   LANDSCAPE WASD STAGE (ERGONOMIC THUMB ARC)
+   ========================================== */
 .game-stage {
   flex: 1;
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1.15fr;
+  grid-template-columns: 44% 56%;
   min-height: 0;
   touch-action: none;
 }
 
-/* Left Zone: Floating Virtual Analog Stick */
 .game-left-zone {
   position: relative;
   border-right: 1px dashed rgba(255, 255, 255, 0.08);
   touch-action: none;
   overflow: hidden;
-  background: radial-gradient(circle at 38% 60%, rgba(59, 130, 246, 0.05), transparent 60%);
+  background: radial-gradient(circle at 38% 60%, rgba(59, 130, 246, 0.05), transparent 62%);
 }
 
-/* Right Zone: 360 Camera Free-Look Pad */
 .game-right-zone {
   position: relative;
   touch-action: none;
   overflow: hidden;
   background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-size: 22px 22px;
 }
 
 .zone-watermark {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  top: 44%;
+  left: 44%;
   transform: translate(-50%, -50%);
   text-align: center;
-  color: rgba(139, 152, 171, 0.35);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  color: rgba(139, 152, 171, 0.28);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   pointer-events: none;
   line-height: 1.5;
@@ -973,22 +992,22 @@ input[type='range'] {
 /* Virtual Analog Joystick */
 .joy-base {
   position: absolute;
-  width: 138px;
-  height: 138px;
+  width: 132px;
+  height: 132px;
   border-radius: 999px;
   border: 2px solid rgba(255, 255, 255, 0.14);
-  background: rgba(21, 27, 38, 0.65);
-  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45);
+  background: rgba(21, 27, 38, 0.68);
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.45);
   transform: translate(-50%, -50%);
-  left: 42%;
-  top: 62%;
+  left: 46%;
+  top: 56%;
   pointer-events: none;
   transition: border-color 0.12s ease;
 }
 
 .joy-base.sprinting {
-  border-color: rgba(59, 130, 246, 0.75);
-  box-shadow: inset 0 0 24px rgba(59, 130, 246, 0.28);
+  border-color: rgba(59, 130, 246, 0.8);
+  box-shadow: inset 0 0 22px rgba(59, 130, 246, 0.3);
 }
 
 .joy-dir {
@@ -997,15 +1016,15 @@ input[type='range'] {
   font-weight: 700;
   color: rgba(255, 255, 255, 0.28);
 }
-.joy-dir.w { top: 8px; left: 50%; transform: translateX(-50%); }
-.joy-dir.s { bottom: 8px; left: 50%; transform: translateX(-50%); }
-.joy-dir.a { left: 10px; top: 50%; transform: translateY(-50%); }
-.joy-dir.d { right: 10px; top: 50%; transform: translateY(-50%); }
+.joy-dir.w { top: 7px; left: 50%; transform: translateX(-50%); }
+.joy-dir.s { bottom: 7px; left: 50%; transform: translateX(-50%); }
+.joy-dir.a { left: 9px; top: 50%; transform: translateY(-50%); }
+.joy-dir.d { right: 9px; top: 50%; transform: translateY(-50%); }
 
 .joy-knob {
   position: absolute;
-  width: 58px;
-  height: 58px;
+  width: 54px;
+  height: 54px;
   border-radius: 999px;
   left: 50%;
   top: 50%;
@@ -1015,10 +1034,10 @@ input[type='range'] {
   box-shadow: 0 6px 18px rgba(37, 99, 235, 0.5);
 }
 
-/* Shoulder Triggers (L2 Aim / L1 Listen & R2 Fire / R1 Melee) */
+/* Ergonomic Compact Shoulder Triggers */
 .shoulder-row {
   position: absolute;
-  top: 10px;
+  top: 8px;
   left: 10px;
   right: 10px;
   display: flex;
@@ -1033,19 +1052,18 @@ input[type='range'] {
 
 .trigger-btn {
   flex: 1;
-  height: 46px;
-  border-radius: 13px;
+  height: 38px;
+  border-radius: 11px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(28, 36, 50, 0.84);
+  background: rgba(28, 36, 50, 0.86);
   backdrop-filter: blur(6px);
   color: var(--text);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  line-height: 1.15;
+  gap: 5px;
   touch-action: none;
   cursor: pointer;
 }
@@ -1075,23 +1093,28 @@ input[type='range'] {
   color: #fff !important;
 }
 
-/* Right Action Cluster (PlayStation/TLOU ergonomic arc on bottom-right) */
-.action-cluster {
+/* Right Ergonomic Thumb Arc (Positioned for natural right-thumb reach in landscape!) */
+.thumb-arc {
   position: absolute;
-  bottom: 12px;
-  right: 12px;
-  display: grid;
-  grid-template-columns: repeat(3, 56px);
-  gap: 8px;
+  bottom: 10px;
+  right: 10px;
+  width: 196px;
+  height: 150px;
+  pointer-events: none;
   z-index: 4;
 }
 
+.thumb-arc .act-btn {
+  position: absolute;
+  pointer-events: auto;
+}
+
 .act-btn {
-  width: 56px;
-  height: 56px;
+  width: 54px;
+  height: 54px;
   border-radius: 999px;
   border: 1.5px solid rgba(255, 255, 255, 0.18);
-  background: rgba(21, 27, 38, 0.84);
+  background: rgba(21, 27, 38, 0.86);
   backdrop-filter: blur(6px);
   color: var(--text);
   font-size: 11px;
@@ -1106,6 +1129,14 @@ input[type='range'] {
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
+.act-btn.big {
+  width: 62px;
+  height: 62px;
+  font-size: 12px;
+  border-color: rgba(59, 130, 246, 0.45);
+  background: rgba(37, 99, 235, 0.22);
+}
+
 .act-btn small {
   font-size: 9px;
   color: var(--muted);
@@ -1114,74 +1145,213 @@ input[type='range'] {
 
 .act-btn.pressed {
   transform: scale(0.92);
+  background: var(--accent) !important;
+  border-color: #93c5fd !important;
+  color: #fff !important;
+}
+
+/* Natural thumb arc positions (bottom-right corner = Space, arc outward = E, F, R, Q) */
+.arc-space { right: 2px; bottom: 2px; }
+.arc-e     { right: 72px; bottom: 8px; }
+.arc-f     { right: 12px; bottom: 72px; }
+.arc-r     { right: 78px; bottom: 72px; }
+.arc-q     { right: 136px; bottom: 22px; }
+
+.left-bottom-btns {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  gap: 6px;
+  z-index: 4;
+}
+
+/* ==========================================
+   LANDSCAPE LEAGUE OF LEGENDS (LoL) STAGE
+   ========================================== */
+.lol-stage {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 46% 54%;
+  min-height: 0;
+  touch-action: none;
+}
+
+.lol-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px;
+  gap: 8px;
+  border-right: 1px dashed rgba(255, 255, 255, 0.08);
+  background: radial-gradient(circle at 45% 55%, rgba(245, 158, 11, 0.05), transparent 65%);
+}
+
+.lol-items-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+
+.lol-mini-btn {
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.lol-mini-btn.pressed {
   background: var(--accent);
   border-color: #93c5fd;
   color: #fff;
 }
 
-/* Left Bottom Quick Utility Buttons (Crouch / Sprint) */
-.left-bottom-btns {
-  position: absolute;
-  bottom: 12px;
-  left: 10px;
-  display: flex;
+.lol-qwer-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
-  z-index: 4;
-}
-
-/* Racing Layout inside Game Stage */
-.racing-stage {
   flex: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  padding: 12px;
-  min-height: 0;
+  align-items: center;
 }
 
-.race-col {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.race-row {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.race-pedal {
-  border-radius: 20px;
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
-  background: rgba(28, 36, 50, 0.88);
-  color: var(--text);
-  font-size: 17px;
+.lol-skill-btn {
+  height: 82px;
+  max-height: 100%;
+  border-radius: 18px;
+  border: 1.5px solid rgba(59, 130, 246, 0.38);
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.22), rgba(21, 27, 38, 0.92));
+  color: #eff6ff;
+  font-size: 22px;
   font-weight: 800;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
   touch-action: none;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
-.race-pedal.gas {
-  background: rgba(34, 197, 94, 0.18);
+.lol-skill-btn small {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.lol-skill-btn.ulti {
+  border-color: rgba(245, 158, 11, 0.58);
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.26), rgba(30, 24, 16, 0.92));
+  color: #fde68a;
+}
+
+.lol-skill-btn.pressed {
+  transform: scale(0.93);
+  background: var(--accent) !important;
+  border-color: #93c5fd !important;
+  color: #fff !important;
+}
+
+.lol-summoners-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1.25fr;
+  gap: 7px;
+}
+
+.lol-sum-btn {
+  height: 46px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.lol-sum-btn small {
+  font-size: 9px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.lol-sum-btn.flash {
+  border-color: rgba(250, 204, 21, 0.4);
+  background: rgba(250, 204, 21, 0.12);
+  color: #fef08a;
+}
+
+.lol-sum-btn.pressed {
+  transform: scale(0.94);
+  background: var(--accent) !important;
+  color: #fff !important;
+}
+
+/* LoL Right Half: Cursor Trackpad (Tap = Right Click Move!) + Click Bar */
+.lol-right {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 10px;
+  gap: 8px;
+  min-height: 0;
+}
+
+.lol-trackpad {
+  flex: 1;
+  border-radius: 18px;
+  border: 1px solid var(--border-hi);
+  background-color: var(--surface);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 20px 20px;
+  position: relative;
+  touch-action: none;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lol-click-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.4fr;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.lol-click-btn {
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border-hi);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.lol-click-btn.rmb {
   border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.16);
   color: #86efac;
 }
 
-.race-pedal.brake {
-  background: rgba(239, 68, 68, 0.18);
-  border-color: rgba(239, 68, 68, 0.45);
-  color: #fca5a5;
-}
-
-.race-pedal.pressed {
-  transform: scale(0.97);
+.lol-click-btn.pressed {
+  transform: scale(0.95);
   background: var(--accent) !important;
-  border-color: #93c5fd !important;
   color: #fff !important;
 }
