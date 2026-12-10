@@ -23,6 +23,7 @@ if (urlParams.get('pin')) {
 
 let ws = null;
 let isAuthed = false;
+let serverSupportsScreen = false;
 let pcName = '';
 let pingMs = null;
 let dragLocked = false;
@@ -138,8 +139,15 @@ function connectWs() {
   const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
   const query = savedPin ? `?pin=${encodeURIComponent(savedPin)}` : '';
   ws = new WebSocket(`${proto}://${window.location.host}/ws${query}`);
+  ws.binaryType = 'blob';
 
   ws.onmessage = (evt) => {
+    // Binary WebSocket frame = Live PC Screen JPEG!
+    if (evt.data instanceof Blob) {
+      handleScreenFrameBlob(evt.data);
+      return;
+    }
+
     let msg;
     try {
       msg = JSON.parse(evt.data);
@@ -150,6 +158,9 @@ function connectWs() {
     if (typeof msg.desktopAccessOk === 'boolean') {
       restrictedWarn.classList.toggle('hidden', msg.desktopAccessOk);
     }
+    if (typeof msg.supportsScreen === 'boolean') {
+      serverSupportsScreen = msg.supportsScreen;
+    }
 
     if (msg.type === 'auth') {
       if (msg.ok) {
@@ -158,6 +169,7 @@ function connectWs() {
         authOverlay.classList.add('hidden');
         authErr.textContent = '';
         updateStatus();
+        if (activeTab === 'screen') startScreenStream();
       } else {
         isAuthed = false;
         authOverlay.classList.remove('hidden');
@@ -1099,23 +1111,60 @@ const screenTypeInput = document.getElementById('screenTypeInput');
 let screenControlMode = 'direct'; // 'direct' | 'pad'
 let screenQuality = 'fast'; // 'fast' | 'hd'
 let screenStreamActive = false;
+let lastBlobUrl = null;
+let screenTimeout = null;
+
+function handleScreenFrameBlob(blob) {
+  if (!screenStreamActive) return;
+  clearTimeout(screenTimeout);
+  const url = URL.createObjectURL(blob);
+  const prevUrl = lastBlobUrl;
+  lastBlobUrl = url;
+  screenImg.src = url;
+  screenPlaceholder.style.display = 'none';
+  if (prevUrl) {
+    setTimeout(() => URL.revokeObjectURL(prevUrl), 250);
+  }
+}
 
 function startScreenStream() {
-  if (!savedPin) return;
   screenStreamActive = true;
+  clearTimeout(screenTimeout);
+  if (!isAuthed) {
+    screenPlaceholder.innerHTML = 'Bilgisayara bağlanılıyor…';
+    screenPlaceholder.style.display = 'block';
+    return;
+  }
+  if (!serverSupportsScreen) {
+    screenPlaceholder.innerHTML =
+      '<strong style="color:#f8b4b4;">Bilgisayardaki AirDeck sunucusu eski sürümde açık.</strong><br/>PC’de açık olan <b>baslat.bat</b> penceresini kapatıp yeniden açın, ekran anında gelecek.';
+    screenPlaceholder.style.display = 'block';
+    return;
+  }
+  screenPlaceholder.innerHTML =
+    'Canlı bilgisayar ekranı açılıyor…<br /><small style="color:var(--muted-2);">Dokun: Sol Tık · 2 Parmak: Sağ Tık / Kaydır</small>';
   screenPlaceholder.style.display = 'block';
-  screenImg.src = `/api/screen.mjpg?pin=${encodeURIComponent(savedPin)}&q=${screenQuality}&t=${Date.now()}`;
+  send({ type: 'screen_sub', enabled: true, quality: screenQuality });
+
+  screenTimeout = setTimeout(() => {
+    if (screenStreamActive && screenPlaceholder.style.display !== 'none') {
+      screenPlaceholder.innerHTML =
+        'Ekran görüntüsü alınamadı.<br /><small style="color:var(--muted-2);">PC ekranı kilitliyse kilidi açın veya baslat.bat’ı yeniden başlatın.</small>';
+    }
+  }, 4500);
 }
 
 function stopScreenStream() {
   screenStreamActive = false;
+  clearTimeout(screenTimeout);
+  send({ type: 'screen_sub', enabled: false });
+  if (lastBlobUrl) {
+    URL.revokeObjectURL(lastBlobUrl);
+    lastBlobUrl = null;
+  }
   screenImg.removeAttribute('src');
   screenPlaceholder.style.display = 'block';
 }
-
-screenImg.addEventListener('load', () => {
-  if (screenStreamActive) screenPlaceholder.style.display = 'none';
-});
 
 document.addEventListener('visibilitychange', () => {
   if (activeTab !== 'screen') return;

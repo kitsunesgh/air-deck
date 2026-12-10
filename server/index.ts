@@ -115,6 +115,37 @@ app.get('/api/pairing', (_req, res) => {
   });
 });
 
+app.get('/api/screen.jpg', (req, res) => {
+  const pin = String(req.query.pin || '');
+  if (pin !== PIN) {
+    res.status(401).send('PIN gerekli');
+    return;
+  }
+  const q = req.query.q === 'hd' ? 'hd' : 'fast';
+  screenStreamer.configure({ quality: q });
+
+  let done = false;
+  const finish = (buf?: Buffer) => {
+    if (done) return;
+    done = true;
+    unsub();
+    clearTimeout(timer);
+    if (!buf || res.writableEnded) {
+      if (!res.writableEnded) res.status(503).send('Ekran yakalanamadı');
+      return;
+    }
+    res.writeHead(200, {
+      'Content-Type': 'image/jpeg',
+      'Content-Length': buf.length,
+      'Cache-Control': 'no-store',
+    });
+    res.end(buf);
+  };
+
+  const unsub = screenStreamer.addViewer((jpeg) => finish(jpeg));
+  const timer = setTimeout(() => finish(), 2500);
+});
+
 app.get('/api/screen.mjpg', (req, res) => {
   const pin = String(req.query.pin || '');
   if (pin !== PIN) {
@@ -159,6 +190,8 @@ interface IncomingCmd {
   text?: string;
   key?: string;
   minutes?: number;
+  enabled?: boolean;
+  quality?: 'fast' | 'hd';
   ts?: number;
 }
 
@@ -178,14 +211,40 @@ wss.on('connection', (ws, req) => {
   }
 
   let authenticated = false;
+  let screenUnsub: (() => void) | null = null;
+  let screenSending = false;
+
+  const stopClientScreen = () => {
+    if (screenUnsub) {
+      screenUnsub();
+      screenUnsub = null;
+    }
+    screenSending = false;
+  };
+
   const queryPin = reqUrl.searchParams.get('pin');
   if (queryPin === PIN) {
     authenticated = true;
     connectedPhones.add(ws);
-    ws.send(JSON.stringify({ type: 'auth', ok: true, hostname: os.hostname(), desktopAccessOk: driver.desktopAccessOk }));
+    ws.send(
+      JSON.stringify({
+        type: 'auth',
+        ok: true,
+        hostname: os.hostname(),
+        desktopAccessOk: driver.desktopAccessOk,
+        supportsScreen: true,
+      }),
+    );
     notifyPcViewers();
   } else {
-    ws.send(JSON.stringify({ type: 'auth_required', hostname: os.hostname(), desktopAccessOk: driver.desktopAccessOk }));
+    ws.send(
+      JSON.stringify({
+        type: 'auth_required',
+        hostname: os.hostname(),
+        desktopAccessOk: driver.desktopAccessOk,
+        supportsScreen: true,
+      }),
+    );
   }
 
   ws.on('message', async (raw) => {
@@ -200,7 +259,15 @@ wss.on('connection', (ws, req) => {
       if (String(msg.pin || '').trim() === PIN) {
         authenticated = true;
         connectedPhones.add(ws);
-        ws.send(JSON.stringify({ type: 'auth', ok: true, hostname: os.hostname(), desktopAccessOk: driver.desktopAccessOk }));
+        ws.send(
+          JSON.stringify({
+            type: 'auth',
+            ok: true,
+            hostname: os.hostname(),
+            desktopAccessOk: driver.desktopAccessOk,
+            supportsScreen: true,
+          }),
+        );
         notifyPcViewers();
       } else {
         ws.send(JSON.stringify({ type: 'auth', ok: false, error: 'PIN hatalı, tekrar deneyin.' }));
@@ -271,6 +338,24 @@ wss.on('connection', (ws, req) => {
         ws.send(JSON.stringify({ type: 'toast', message: resultMsg }));
         break;
       }
+      case 'screen_sub':
+        if (msg.enabled) {
+          screenStreamer.configure({ quality: msg.quality === 'hd' ? 'hd' : 'fast' });
+          if (!screenUnsub) {
+            screenUnsub = screenStreamer.addViewer((jpeg) => {
+              if (ws.readyState !== WebSocket.OPEN || screenSending || ws.bufferedAmount > 250_000) {
+                return;
+              }
+              screenSending = true;
+              ws.send(jpeg, { binary: true }, () => {
+                screenSending = false;
+              });
+            });
+          }
+        } else {
+          stopClientScreen();
+        }
+        break;
       case 'ping':
         ws.send(JSON.stringify({ type: 'pong', ts: msg.ts }));
         break;
@@ -278,6 +363,7 @@ wss.on('connection', (ws, req) => {
   });
 
   ws.on('close', () => {
+    stopClientScreen();
     if (connectedPhones.delete(ws)) {
       driver.releaseAll();
       notifyPcViewers();
