@@ -94,7 +94,7 @@ function notifyPcViewers(): void {
 }
 
 app.get('/pc', (_req, res) => {
-  res.sendFile(path.join(publicDir, 'pc.html'));
+  res.sendFile('pc.html', { root: publicDir });
 });
 
 app.get('/api/pairing', (_req, res) => {
