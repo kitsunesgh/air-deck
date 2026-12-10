@@ -500,6 +500,11 @@ function recordRecent(text) {
   recentTexts = [clean, ...recentTexts.filter((t) => t !== clean)].slice(0, 8);
   recentCard.style.display = recentTexts.length > 0 ? 'flex' : 'none';
   recentChips.innerHTML = '';
+  const writeRecent = document.getElementById('writeRecentChips');
+  if (writeRecent) {
+    writeRecent.style.display = recentTexts.length > 0 ? 'flex' : 'none';
+    writeRecent.innerHTML = '';
+  }
   for (const item of recentTexts) {
     const chip = document.createElement('button');
     chip.className = 'recent-chip';
@@ -511,6 +516,19 @@ function recordRecent(text) {
       showToast('Tekrar yazıldı');
     });
     recentChips.appendChild(chip);
+
+    if (writeRecent) {
+      const wChip = document.createElement('button');
+      wChip.className = 'recent-chip';
+      wChip.textContent = item;
+      wChip.addEventListener('click', () => {
+        const ta = document.getElementById('writeTextarea');
+        ta.value = item;
+        ta.focus();
+        updateWriteCounter();
+      });
+      writeRecent.appendChild(wChip);
+    }
   }
 }
 
@@ -1403,5 +1421,137 @@ screenStage.addEventListener(
   },
   { passive: false },
 );
+
+// ========================
+// ERGONOMIC WRITING MODE OVERLAY (ADAPTS TO MOBILE VIRTUAL KEYBOARD!)
+// ========================
+const writeOverlay = document.getElementById('writeOverlay');
+const writeTextarea = document.getElementById('writeTextarea');
+const writeCharCount = document.getElementById('writeCharCount');
+const writeModeHint = document.getElementById('writeModeHint');
+const btnWriteModeDraft = document.getElementById('btnWriteModeDraft');
+const btnWriteModeLive = document.getElementById('btnWriteModeLive');
+
+let writeLiveMode = false;
+let writePrevLive = '';
+let writeComposing = false;
+
+function updateWriteCounter() {
+  writeCharCount.textContent = `${writeTextarea.value.length} karakter`;
+}
+
+function fitWriteOverlayToViewport() {
+  if (writeOverlay.classList.contains('hidden')) return;
+  if (window.visualViewport) {
+    writeOverlay.style.height = `${window.visualViewport.height}px`;
+    writeOverlay.style.top = `${window.visualViewport.offsetTop}px`;
+  }
+}
+
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', fitWriteOverlayToViewport);
+  window.visualViewport.addEventListener('scroll', fitWriteOverlayToViewport);
+}
+
+document.getElementById('btnOpenWriteMode').addEventListener('click', () => {
+  vibrate(8);
+  writeOverlay.classList.remove('hidden');
+  fitWriteOverlayToViewport();
+  setTimeout(() => writeTextarea.focus(), 80);
+});
+
+document.getElementById('btnCloseWriteMode').addEventListener('click', () => {
+  vibrate(6);
+  writeTextarea.blur();
+  writeOverlay.classList.add('hidden');
+  writeOverlay.style.height = '';
+  writeOverlay.style.top = '';
+});
+
+btnWriteModeDraft.addEventListener('click', () => {
+  writeLiveMode = false;
+  btnWriteModeDraft.classList.add('active');
+  btnWriteModeLive.classList.remove('active');
+  writeModeHint.textContent = 'Taslak modu · Tam Türkçe & sesle yazım destekli';
+  vibrate(6);
+});
+
+btnWriteModeLive.addEventListener('click', () => {
+  writeLiveMode = true;
+  writePrevLive = writeTextarea.value;
+  btnWriteModeLive.classList.add('active');
+  btnWriteModeDraft.classList.remove('active');
+  writeModeHint.textContent = 'Canlı klavye · Her harf anında PC’ye yazılır';
+  vibrate(6);
+});
+
+writeTextarea.addEventListener('compositionstart', () => {
+  writeComposing = true;
+});
+
+writeTextarea.addEventListener('compositionend', () => {
+  writeComposing = false;
+  if (writeLiveMode) syncWriteLive();
+});
+
+function syncWriteLive() {
+  const val = writeTextarea.value;
+  if (val.length > writePrevLive.length && val.startsWith(writePrevLive)) {
+    send({ type: 'text', text: val.slice(writePrevLive.length) });
+  } else if (val.length < writePrevLive.length) {
+    for (let i = 0; i < writePrevLive.length - val.length; i++) {
+      send({ type: 'key', key: 'backspace' });
+    }
+  } else if (val !== writePrevLive) {
+    for (let i = 0; i < writePrevLive.length; i++) send({ type: 'key', key: 'backspace' });
+    if (val) send({ type: 'text', text: val });
+  }
+  writePrevLive = val;
+}
+
+writeTextarea.addEventListener('input', () => {
+  updateWriteCounter();
+  if (writeLiveMode && !writeComposing) {
+    syncWriteLive();
+  }
+});
+
+document.getElementById('btnWriteClear').addEventListener('click', () => {
+  writeTextarea.value = '';
+  writePrevLive = '';
+  updateWriteCounter();
+  writeTextarea.focus();
+  vibrate(6);
+});
+
+document.getElementById('btnWriteTypeOnly').addEventListener('click', () => {
+  const txt = writeTextarea.value;
+  if (!txt) return;
+  if (!writeLiveMode) {
+    send({ type: 'text', text: txt });
+    recordRecent(txt);
+  }
+  writeTextarea.value = '';
+  writePrevLive = '';
+  updateWriteCounter();
+  vibrate(8);
+  showToast('PC’ye yazıldı');
+  writeTextarea.focus();
+});
+
+document.getElementById('btnWriteSendEnter').addEventListener('click', () => {
+  const txt = writeTextarea.value;
+  if (!writeLiveMode && txt) {
+    send({ type: 'text', text: txt });
+    recordRecent(txt);
+  }
+  send({ type: 'key', key: 'enter' });
+  writeTextarea.value = '';
+  writePrevLive = '';
+  updateWriteCounter();
+  vibrate(10);
+  showToast('Gönderildi ↵');
+  writeTextarea.focus();
+});
 
 connectWs();

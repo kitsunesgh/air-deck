@@ -32,6 +32,12 @@
             <span id="connDot" class="dot"></span>
             <span id="statusText">Bağlanıyor…</span>
           </div>
+          <button id="btnOpenWriteMode" class="mini-icon-btn" title="Ergonomik Yazma Modu">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+          </button>
           <button id="btnNightDim" class="mini-icon-btn" title="Gece kısık ekran modu (göz yormaz)">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
@@ -586,6 +592,48 @@
             <button class="lol-click-btn rmb" data-gmouse="right">Sağ Tık (Yürü)</button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- ERGONOMIC WRITING MODE OVERLAY -->
+    <div id="writeOverlay" class="write-overlay hidden">
+      <div class="write-header">
+        <div class="write-mode-seg">
+          <button id="btnWriteModeDraft" class="write-seg-btn active">Taslak → Gönder</button>
+          <button id="btnWriteModeLive" class="write-seg-btn">Canlı Klavye</button>
+        </div>
+        <button id="btnCloseWriteMode" class="g-pill exit">Kapat</button>
+      </div>
+
+      <div class="write-body">
+        <div id="writeRecentChips" class="recent-chips" style="display:none;"></div>
+        <textarea
+          id="writeTextarea"
+          class="write-textarea"
+          placeholder="Rahatça yaz veya sesli dikte kullan…&#10;&#10;Alttaki 'Yaz + Enter' tuşuyla tek dokunuşta gönder."
+        ></textarea>
+        <div class="write-meta-row">
+          <span id="writeModeHint">Taslak modu · Tam Türkçe & sesle yazım destekli</span>
+          <span id="writeCharCount">0 karakter</span>
+        </div>
+
+        <div class="write-edit-strip">
+          <button class="g-pill" data-key="left" data-repeat="1">◄</button>
+          <button class="g-pill" data-key="right" data-repeat="1">►</button>
+          <button class="g-pill" data-key="backspace" data-repeat="1">⌫ Sil</button>
+          <button class="g-pill" data-key="space">Boşluk</button>
+          <button class="g-pill" data-key="tab">Tab</button>
+          <button class="g-pill" data-key="ctrl+a">Tümünü Seç</button>
+          <button class="g-pill" data-key="ctrl+c">Kopyala</button>
+          <button class="g-pill" data-key="ctrl+v">Yapıştır</button>
+          <button class="g-pill" data-key="ctrl+z">Geri Al</button>
+        </div>
+      </div>
+
+      <div class="write-footer">
+        <button id="btnWriteClear" class="write-action-btn">Temizle</button>
+        <button id="btnWriteTypeOnly" class="write-action-btn">Sadece Yaz</button>
+        <button id="btnWriteSendEnter" class="write-action-btn primary">Yaz + Enter ↵</button>
       </div>
     </div>
 
