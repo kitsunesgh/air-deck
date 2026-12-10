@@ -205,6 +205,19 @@ wss.on('connection', (ws, req) => {
           driver.pressKey(msg.key);
         }
         break;
+      case 'keydown':
+        if (typeof msg.key === 'string') {
+          driver.keyDown(msg.key);
+        }
+        break;
+      case 'keyup':
+        if (typeof msg.key === 'string') {
+          driver.keyUp(msg.key);
+        }
+        break;
+      case 'release_all':
+        driver.releaseAll();
+        break;
       case 'sleep': {
         const resultMsg = await driver.scheduleShutdown(Number(msg.minutes || 0));
         ws.send(JSON.stringify({ type: 'toast', message: resultMsg }));
@@ -218,6 +231,7 @@ wss.on('connection', (ws, req) => {
 
   ws.on('close', () => {
     if (connectedPhones.delete(ws)) {
+      driver.releaseAll();
       notifyPcViewers();
     }
   });

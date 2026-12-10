@@ -174,7 +174,67 @@
           </div>
         </section>
 
-        <!-- 2. SHORTCUTS, ARROWS & BED SLEEP TIMER -->
+        <!-- 2. GAME MODE LAUNCHER -->
+        <section id="view-game" class="view">
+          <div class="section-card">
+            <div class="section-title">Oyun Profili Seç</div>
+            <div class="preset-list">
+              <button class="preset-card active" data-preset="tlou">
+                <div>
+                  <div class="preset-title">The Last of Us (TPS / Hikaye)</div>
+                  <div class="preset-desc">Sol Joystick (WASD + Koş) · Sağ 360° Kamera · L2 Nişan · R2 Ateş · Dinleme, Topla, Eğil, Fener</div>
+                </div>
+                <span class="preset-badge">Önerilen</span>
+              </button>
+
+              <button class="preset-card" data-preset="fps">
+                <div>
+                  <div class="preset-title">Genel FPS / Aksiyon</div>
+                  <div class="preset-desc">Sol Joystick (WASD) · Sağ Kamera · L2 Nişan · R2 Ateş · Koş, Eğil, Zıpla, Bomba, Şarjör</div>
+                </div>
+              </button>
+
+              <button class="preset-card" data-preset="racing">
+                <div>
+                  <div class="preset-title">Yarış / Araba</div>
+                  <div class="preset-desc">Büyük Sol/Sağ Direksiyon · Gaz & Fren Pedalları · El Freni · Nitro · Kamera</div>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-title">Oyun Kumandası Ayarları</div>
+            <div class="setting-row">
+              <div class="setting-head">
+                <span>Kamera Dönüş Hassasiyeti</span>
+                <span id="gameSensVal" class="setting-val">2.4x</span>
+              </div>
+              <input id="gameSensRange" type="range" min="0.8" max="6.0" step="0.2" value="2.4" />
+            </div>
+
+            <label class="toggle-row">
+              <div>
+                <div>İleri İtince Otomatik Koş (Shift)</div>
+                <div class="toggle-sub">Joystick’i en dışa ittiğinde otomatik Shift basar</div>
+              </div>
+              <input id="chkAutoSprint" class="switch" type="checkbox" checked />
+            </label>
+          </div>
+
+          <button id="btnLaunchGame" class="launch-game-btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="6" y1="12" x2="10" y2="12" />
+              <line x1="8" y1="10" x2="8" y2="14" />
+              <line x1="15" y1="13" x2="15.01" y2="13" />
+              <line x1="18" y1="11" x2="18.01" y2="11" />
+              <rect x="2" y="6" width="20" height="12" rx="6" />
+            </svg>
+            Oyun Modunu Başlat (Tam Ekran Yatay)
+          </button>
+        </section>
+
+        <!-- 3. SHORTCUTS, ARROWS & BED SLEEP TIMER -->
         <section id="view-shortcuts" class="view">
           <div id="recentCard" class="section-card" style="display: none;">
             <div class="section-title">Son Gönderilenler (Tek Tıkla Tekrar Yaz)</div>
@@ -310,7 +370,7 @@
         </section>
       </main>
 
-      <!-- Crisp 3-Tab Bottom Navigation -->
+      <!-- Crisp 4-Tab Bottom Navigation -->
       <nav class="bottom-nav">
         <button class="nav-btn active" data-tab="touchpad">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -319,6 +379,16 @@
             <line x1="12" y1="15" x2="12" y2="20" />
           </svg>
           <span>Kumanda</span>
+        </button>
+        <button class="nav-btn" data-tab="game">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="6" y1="12" x2="10" y2="12" />
+            <line x1="8" y1="10" x2="8" y2="14" />
+            <line x1="15" y1="13" x2="15.01" y2="13" />
+            <line x1="18" y1="11" x2="18.01" y2="11" />
+            <rect x="2" y="6" width="20" height="12" rx="6" />
+          </svg>
+          <span>Oyun</span>
         </button>
         <button class="nav-btn" data-tab="shortcuts">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -335,6 +405,105 @@
           <span>Ayarlar</span>
         </button>
       </nav>
+    </div>
+
+    <!-- FULLSCREEN LANDSCAPE GAMEPAD OVERLAY -->
+    <div id="gameOverlay" class="game-overlay hidden">
+      <div class="game-topbar">
+        <div class="game-top-group">
+          <button class="g-pill" data-gkey="escape">Esc</button>
+          <button class="g-pill" data-gkey="tab">Çanta (Tab)</button>
+          <button class="g-pill" data-gkey="1">1</button>
+          <button class="g-pill" data-gkey="2">2</button>
+          <button class="g-pill" data-gkey="3">3</button>
+          <button class="g-pill" data-gkey="4">4</button>
+          <button class="g-pill" data-gkey="t">Fener (T)</button>
+        </div>
+        <div class="game-top-group">
+          <button id="btnGameSensDown" class="g-pill">Kam −</button>
+          <span id="gameOverlaySens" style="font-size:11px; color:var(--muted); font-family:monospace; min-width:30px; text-align:center;">2.4x</span>
+          <button id="btnGameSensUp" class="g-pill">Kam +</button>
+          <button id="btnExitGame" class="g-pill exit">Çıkış</button>
+        </div>
+      </div>
+
+      <!-- Standard TPS/FPS Stage (The Last of Us & FPS) -->
+      <div id="gameStageStandard" class="game-stage">
+        <!-- LEFT HALF: Virtual Analog Joystick + L2/L1 + Crouch/Sprint -->
+        <div id="gameLeftZone" class="game-left-zone">
+          <div class="shoulder-row">
+            <button id="btnL2" class="trigger-btn aim" data-gmouse="right">
+              L2 · NİŞAN
+              <small>Sağ Tık Tut</small>
+            </button>
+            <button id="btnL1" class="trigger-btn" data-ghold="q">
+              L1 · DİNLE
+              <small>Q Tut</small>
+            </button>
+          </div>
+
+          <div class="zone-watermark">HAREKET<br />WASD</div>
+
+          <div id="joyBase" class="joy-base">
+            <span class="joy-dir w">W</span>
+            <span class="joy-dir s">S</span>
+            <span class="joy-dir a">A</span>
+            <span class="joy-dir d">D</span>
+            <div id="joyKnob" class="joy-knob"></div>
+          </div>
+
+          <div class="left-bottom-btns">
+            <button id="btnGameSprint" class="g-pill" data-ghold="shift" style="height:36px; padding:0 12px;">Koş (Shift)</button>
+            <button id="btnGameCrouch" class="g-pill" data-gkey="c" style="height:36px; padding:0 12px;">Eğil (C)</button>
+          </div>
+        </div>
+
+        <!-- RIGHT HALF: 360 Free-Look Camera + R2/R1 + Ergonomic Action Cluster -->
+        <div id="gameRightZone" class="game-right-zone">
+          <div class="shoulder-row">
+            <button id="btnR1" class="trigger-btn" data-gkey="f">
+              R1 · DÖVÜŞ
+              <small>F Tuşu</small>
+            </button>
+            <button id="btnR2" class="trigger-btn fire" data-gmouse="left">
+              R2 · ATEŞ
+              <small>Sol Tık Tut</small>
+            </button>
+          </div>
+
+          <div class="zone-watermark">KAMERA BAKIŞI<br />PARMAĞINI KAYDIR</div>
+
+          <div id="gameActionCluster" class="action-cluster">
+            <button class="act-btn" data-gkey="r">Şarjör<small>R</small></button>
+            <button class="act-btn" data-gkey="e">Topla<small>E</small></button>
+            <button class="act-btn" data-gkey="f">Dövüş<small>F</small></button>
+            <button class="act-btn" data-gkey="q">Dinle<small>Q</small></button>
+            <button class="act-btn" data-gkey="c">Eğil<small>C</small></button>
+            <button class="act-btn" data-ghold="space">Zıpla<small>Space</small></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Racing Stage (Steer Left/Right + Gas/Brake/Handbrake/Nitro) -->
+      <div id="gameStageRacing" class="racing-stage" style="display: none;">
+        <div class="race-col">
+          <div class="race-row">
+            <button class="race-pedal" data-ghold="a">◄<small style="font-size:12px; color:var(--muted);">SOL (A)</small></button>
+            <button class="race-pedal" data-ghold="d">►<small style="font-size:12px; color:var(--muted);">SAĞ (D)</small></button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="g-pill" data-gkey="c" style="flex:1; height:42px;">Kamera (C)</button>
+            <button class="g-pill" data-ghold="shift" style="flex:1; height:42px;">Nitro (Shift)</button>
+          </div>
+        </div>
+        <div class="race-col">
+          <div class="race-row">
+            <button class="race-pedal brake" data-ghold="s">FREN<small style="font-size:12px;">S</small></button>
+            <button class="race-pedal gas" data-ghold="w">GAZ<small style="font-size:12px;">W</small></button>
+          </div>
+          <button class="g-pill" data-ghold="space" style="height:42px;">EL FRENİ (SPACE)</button>
+        </div>
+      </div>
     </div>
 
     <!-- PIN Auth Overlay -->

@@ -3,6 +3,9 @@
 const settings = {
   sensitivity: Number(localStorage.getItem('ad_sens') || 1.8),
   scrollSpeed: Number(localStorage.getItem('ad_scroll') || 1.3),
+  gameSens: Number(localStorage.getItem('ad_gamesens') || 2.4),
+  autoSprint: localStorage.getItem('ad_autosprint') !== '0',
+  gamePreset: localStorage.getItem('ad_gamepreset') || 'tlou',
   autoEnter: localStorage.getItem('ad_autoenter') === '1',
   liveType: localStorage.getItem('ad_livetype') === '1',
   wakeLock: localStorage.getItem('ad_wakelock') !== '0',
@@ -655,6 +658,374 @@ document.getElementById('btnReconnect').addEventListener('click', () => {
   authOverlay.classList.remove('hidden');
   pinInput.value = '';
   pinInput.focus();
+});
+
+// ========================
+// GAME MODE: VIRTUAL ANALOG JOYSTICK (WASD + AUTO-SPRINT) & 360 CAMERA LOOK
+// ========================
+const gameOverlay = document.getElementById('gameOverlay');
+const gameStageStandard = document.getElementById('gameStageStandard');
+const gameStageRacing = document.getElementById('gameStageRacing');
+const gameLeftZone = document.getElementById('gameLeftZone');
+const gameRightZone = document.getElementById('gameRightZone');
+const joyBase = document.getElementById('joyBase');
+const joyKnob = document.getElementById('joyKnob');
+const gameSensRange = document.getElementById('gameSensRange');
+const gameSensVal = document.getElementById('gameSensVal');
+const gameOverlaySens = document.getElementById('gameOverlaySens');
+const chkAutoSprint = document.getElementById('chkAutoSprint');
+const btnL1 = document.getElementById('btnL1');
+const btnR1 = document.getElementById('btnR1');
+const btnGameCrouch = document.getElementById('btnGameCrouch');
+const gameActionCluster = document.getElementById('gameActionCluster');
+
+function updateGameSensUI() {
+  const txt = `${settings.gameSens.toFixed(1)}x`;
+  gameSensRange.value = String(settings.gameSens);
+  gameSensVal.textContent = txt;
+  gameOverlaySens.textContent = txt;
+}
+updateGameSensUI();
+
+gameSensRange.addEventListener('input', () => {
+  settings.gameSens = Number(gameSensRange.value);
+  localStorage.setItem('ad_gamesens', String(settings.gameSens));
+  updateGameSensUI();
+});
+
+document.getElementById('btnGameSensDown').addEventListener('click', () => {
+  settings.gameSens = Math.max(0.8, Math.round((settings.gameSens - 0.2) * 10) / 10);
+  localStorage.setItem('ad_gamesens', String(settings.gameSens));
+  updateGameSensUI();
+});
+
+document.getElementById('btnGameSensUp').addEventListener('click', () => {
+  settings.gameSens = Math.min(6.0, Math.round((settings.gameSens + 0.2) * 10) / 10);
+  localStorage.setItem('ad_gamesens', String(settings.gameSens));
+  updateGameSensUI();
+});
+
+chkAutoSprint.checked = settings.autoSprint;
+chkAutoSprint.addEventListener('change', () => {
+  settings.autoSprint = chkAutoSprint.checked;
+  localStorage.setItem('ad_autosprint', settings.autoSprint ? '1' : '0');
+});
+
+function applyGamePreset(preset) {
+  settings.gamePreset = preset;
+  localStorage.setItem('ad_gamepreset', preset);
+  document.querySelectorAll('.preset-card').forEach((c) => {
+    c.classList.toggle('active', c.dataset.preset === preset);
+  });
+
+  if (preset === 'racing') {
+    gameStageStandard.style.display = 'none';
+    gameStageRacing.style.display = 'grid';
+    return;
+  }
+
+  gameStageStandard.style.display = 'grid';
+  gameStageRacing.style.display = 'none';
+
+  if (preset === 'fps') {
+    btnL1.dataset.ghold = 'shift';
+    btnL1.innerHTML = 'L1 · KOŞ<small>Shift Tut</small>';
+    btnR1.dataset.gkey = 'g';
+    btnR1.innerHTML = 'R1 · BOMBA<small>G Tuşu</small>';
+    btnGameCrouch.dataset.gkey = 'ctrl';
+    btnGameCrouch.textContent = 'Eğil (Ctrl)';
+    gameActionCluster.innerHTML = `
+      <button class="act-btn" data-gkey="r">Şarjör<small>R</small></button>
+      <button class="act-btn" data-gkey="e">Kullan<small>E</small></button>
+      <button class="act-btn" data-gkey="f">Bıçak<small>F</small></button>
+      <button class="act-btn" data-gkey="g">Bomba<small>G</small></button>
+      <button class="act-btn" data-ghold="ctrl">Eğil<small>Ctrl</small></button>
+      <button class="act-btn" data-ghold="space">Zıpla<small>Space</small></button>
+    `;
+  } else {
+    // The Last of Us Preset
+    btnL1.dataset.ghold = 'q';
+    btnL1.innerHTML = 'L1 · DİNLE<small>Q Tut</small>';
+    btnR1.dataset.gkey = 'f';
+    btnR1.innerHTML = 'R1 · DÖVÜŞ<small>F Tuşu</small>';
+    btnGameCrouch.dataset.gkey = 'c';
+    btnGameCrouch.textContent = 'Eğil (C)';
+    gameActionCluster.innerHTML = `
+      <button class="act-btn" data-gkey="r">Şarjör<small>R</small></button>
+      <button class="act-btn" data-gkey="e">Topla<small>E</small></button>
+      <button class="act-btn" data-gkey="f">Dövüş<small>F</small></button>
+      <button class="act-btn" data-ghold="q">Dinle<small>Q</small></button>
+      <button class="act-btn" data-gkey="c">Eğil<small>C</small></button>
+      <button class="act-btn" data-ghold="space">Zıpla<small>Space</small></button>
+    `;
+  }
+  bindGameButtons();
+}
+
+document.querySelectorAll('.preset-card').forEach((card) => {
+  card.addEventListener('click', () => {
+    vibrate(8);
+    applyGamePreset(card.dataset.preset);
+  });
+});
+
+// Track held WASD + Sprint keys cleanly so we only send deltas (zero key spam!)
+const heldJoyKeys = new Set();
+function setJoyKeys(desiredKeys) {
+  for (const k of heldJoyKeys) {
+    if (!desiredKeys.has(k)) {
+      heldJoyKeys.delete(k);
+      send({ type: 'keyup', key: k });
+    }
+  }
+  for (const k of desiredKeys) {
+    if (!heldJoyKeys.has(k)) {
+      heldJoyKeys.add(k);
+      send({ type: 'keydown', key: k });
+    }
+  }
+}
+
+let joyTouchId = null;
+let joyOriginX = 0;
+let joyOriginY = 0;
+const JOY_MAX_RADIUS = 56;
+
+function updateJoystick(clientX, clientY) {
+  const dx = clientX - joyOriginX;
+  const dy = clientY - joyOriginY;
+  const dist = Math.hypot(dx, dy);
+  const clamped = Math.min(JOY_MAX_RADIUS, dist);
+  const angle = Math.atan2(dy, dx);
+  const kx = Math.cos(angle) * clamped;
+  const ky = Math.sin(angle) * clamped;
+  joyKnob.style.transform = `translate(calc(-50% + ${kx}px), calc(-50% + ${ky}px))`;
+
+  const desired = new Set();
+  const deadzone = 15;
+  if (dist > deadzone) {
+    const nx = dx / dist;
+    const ny = dy / dist;
+    // Smooth 8-way directional mapping (diagonals work naturally!)
+    if (ny < -0.36) desired.add('w');
+    if (ny > 0.36) desired.add('s');
+    if (nx < -0.36) desired.add('a');
+    if (nx > 0.36) desired.add('d');
+
+    const sprinting = settings.autoSprint && dist > JOY_MAX_RADIUS * 0.86 && desired.has('w');
+    joyBase.classList.toggle('sprinting', sprinting);
+    if (sprinting) desired.add('shift');
+  } else {
+    joyBase.classList.remove('sprinting');
+  }
+
+  setJoyKeys(desired);
+}
+
+function resetJoystick() {
+  joyTouchId = null;
+  joyKnob.style.transform = 'translate(-50%, -50%)';
+  joyBase.classList.remove('sprinting');
+  setJoyKeys(new Set());
+}
+
+// Left Zone: Dynamic Floating Analog Stick (ignores touches starting on buttons)
+gameLeftZone.addEventListener(
+  'touchstart',
+  (e) => {
+    if (e.target.closest('button')) return;
+    e.preventDefault();
+    if (joyTouchId !== null) return;
+    const t = e.changedTouches[0];
+    joyTouchId = t.identifier;
+    const rect = gameLeftZone.getBoundingClientRect();
+    joyOriginX = t.clientX;
+    joyOriginY = t.clientY;
+    // Float joystick base right under the user's thumb (clamped neatly inside zone)
+    const relX = Math.max(72, Math.min(rect.width - 72, t.clientX - rect.left));
+    const relY = Math.max(115, Math.min(rect.height - 90, t.clientY - rect.top));
+    joyBase.style.left = `${relX}px`;
+    joyBase.style.top = `${relY}px`;
+    joyOriginX = rect.left + relX;
+    joyOriginY = rect.top + relY;
+    updateJoystick(t.clientX, t.clientY);
+  },
+  { passive: false },
+);
+
+gameLeftZone.addEventListener(
+  'touchmove',
+  (e) => {
+    if (joyTouchId === null) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyTouchId) {
+        e.preventDefault();
+        updateJoystick(t.clientX, t.clientY);
+      }
+    }
+  },
+  { passive: false },
+);
+
+const onJoyEnd = (e) => {
+  if (joyTouchId === null) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) {
+      resetJoystick();
+    }
+  }
+};
+gameLeftZone.addEventListener('touchend', onJoyEnd);
+gameLeftZone.addEventListener('touchcancel', onJoyEnd);
+
+// Right Zone: Smooth 360 Free-Look Camera Control (independent touch identifier!)
+let camTouchId = null;
+let camLastX = 0;
+let camLastY = 0;
+let camAccumX = 0;
+let camAccumY = 0;
+
+gameRightZone.addEventListener(
+  'touchstart',
+  (e) => {
+    if (e.target.closest('button')) return;
+    e.preventDefault();
+    if (camTouchId !== null) return;
+    const t = e.changedTouches[0];
+    camTouchId = t.identifier;
+    camLastX = t.clientX;
+    camLastY = t.clientY;
+    camAccumX = 0;
+    camAccumY = 0;
+  },
+  { passive: false },
+);
+
+gameRightZone.addEventListener(
+  'touchmove',
+  (e) => {
+    if (camTouchId === null) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier === camTouchId) {
+        e.preventDefault();
+        const rawDx = t.clientX - camLastX;
+        const rawDy = t.clientY - camLastY;
+        camLastX = t.clientX;
+        camLastY = t.clientY;
+
+        // Smooth linear game camera look with subtle flick boost
+        const speed = Math.hypot(rawDx, rawDy);
+        const boost = 1 + Math.min(0.85, speed * 0.02);
+        camAccumX += rawDx * settings.gameSens * boost;
+        camAccumY += rawDy * settings.gameSens * boost;
+
+        const mx = Math.trunc(camAccumX);
+        const my = Math.trunc(camAccumY);
+        if (mx !== 0 || my !== 0) {
+          camAccumX -= mx;
+          camAccumY -= my;
+          send({ type: 'move', dx: mx, dy: my });
+        }
+      }
+    }
+  },
+  { passive: false },
+);
+
+const onCamEnd = (e) => {
+  if (camTouchId === null) return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === camTouchId) {
+      camTouchId = null;
+    }
+  }
+};
+gameRightZone.addEventListener('touchend', onCamEnd);
+gameRightZone.addEventListener('touchcancel', onCamEnd);
+
+// Multi-Touch Game Buttons (Tap keys, Hold keys, Hold mouse L2/R2!)
+function bindGameButtons() {
+  gameOverlay.querySelectorAll('[data-gkey], [data-ghold], [data-gmouse]').forEach((el) => {
+    if (el.dataset.bound === '1') return;
+    el.dataset.bound = '1';
+
+    const tapKey = el.dataset.gkey;
+    const holdKey = el.dataset.ghold;
+    const holdMouse = el.dataset.gmouse;
+
+    const pressStart = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      el.classList.add('pressed');
+      vibrate(10);
+      if (tapKey) send({ type: 'key', key: tapKey });
+      else if (holdKey) send({ type: 'keydown', key: holdKey });
+      else if (holdMouse) send({ type: 'down', button: holdMouse });
+    };
+
+    const pressEnd = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      el.classList.remove('pressed');
+      if (holdKey) send({ type: 'keyup', key: holdKey });
+      else if (holdMouse) send({ type: 'up', button: holdMouse });
+    };
+
+    el.addEventListener('touchstart', pressStart, { passive: false });
+    el.addEventListener('touchend', pressEnd, { passive: false });
+    el.addEventListener('touchcancel', pressEnd, { passive: false });
+    el.addEventListener('mousedown', pressStart);
+    el.addEventListener('mouseup', pressEnd);
+    el.addEventListener('mouseleave', () => {
+      if (el.classList.contains('pressed')) {
+        el.classList.remove('pressed');
+        if (holdKey) send({ type: 'keyup', key: holdKey });
+        else if (holdMouse) send({ type: 'up', button: holdMouse });
+      }
+    });
+  });
+}
+
+applyGamePreset(settings.gamePreset);
+
+// Launch & Exit Fullscreen Landscape Game Mode
+document.getElementById('btnLaunchGame').addEventListener('click', async () => {
+  vibrate(14);
+  gameOverlay.classList.remove('hidden');
+  void updateWakeLock();
+  try {
+    if (document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    }
+    if (screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock('landscape');
+    }
+  } catch {
+    // Some mobile browsers (iOS Safari) require manual landscape rotation — works great either way!
+  }
+});
+
+function exitGameMode() {
+  resetJoystick();
+  camTouchId = null;
+  send({ type: 'release_all' });
+  gameOverlay.classList.add('hidden');
+  try {
+    if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    if (document.fullscreenElement && document.exitFullscreen) {
+      void document.exitFullscreen();
+    }
+  } catch {
+    // ignore
+  }
+}
+
+document.getElementById('btnExitGame').addEventListener('click', exitGameMode);
+window.addEventListener('blur', () => {
+  if (!gameOverlay.classList.contains('hidden')) {
+    resetJoystick();
+    send({ type: 'release_all' });
+  }
 });
 
 connectWs();

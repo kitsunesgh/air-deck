@@ -65,6 +65,7 @@ public static class AirDeckWin32 {
     const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
     const uint KEYEVENTF_KEYUP = 0x0002;
     const uint KEYEVENTF_UNICODE = 0x0004;
+    const uint KEYEVENTF_SCANCODE = 0x0008;
 
     [DllImport("user32.dll")]
     public static extern bool SetProcessDPIAware();
@@ -79,7 +80,13 @@ public static class AirDeckWin32 {
     static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
     [DllImport("user32.dll")]
+    static extern uint MapVirtualKey(uint uCode, uint uMapType);
+
+    [DllImport("user32.dll")]
     public static extern bool LockWorkStation();
+
+    static HashSet<ushort> heldKeys = new HashSet<ushort>();
+    static HashSet<string> heldButtons = new HashSet<string>();
 
     public static bool CanControlDesktop() {
         POINT p;
@@ -88,7 +95,6 @@ public static class AirDeckWin32 {
 
     public static void MoveBy(int dx, int dy) {
         if (dx == 0 && dy == 0) return;
-        // Relative SendInput works seamlessly across DPI, multi-monitor, browsers & fullscreen players
         INPUT[] inputs = new INPUT[1];
         inputs[0].type = INPUT_MOUSE;
         inputs[0].U.mi.dx = dx;
@@ -112,12 +118,14 @@ public static class AirDeckWin32 {
     }
 
     public static void MouseDown(string btn) {
+        heldButtons.Add(btn);
         if (btn == "right") MouseFlag(MOUSEEVENTF_RIGHTDOWN);
         else if (btn == "middle") MouseFlag(MOUSEEVENTF_MIDDLEDOWN);
         else MouseFlag(MOUSEEVENTF_LEFTDOWN);
     }
 
     public static void MouseUp(string btn) {
+        heldButtons.Remove(btn);
         if (btn == "right") MouseFlag(MOUSEEVENTF_RIGHTUP);
         else if (btn == "middle") MouseFlag(MOUSEEVENTF_MIDDLEUP);
         else MouseFlag(MOUSEEVENTF_LEFTUP);
@@ -161,13 +169,28 @@ public static class AirDeckWin32 {
         }
     }
 
+    // Hardware ScanCode-enabled key event (works in AAA games like The Last of Us, Cyberpunk, GTA, FPS!)
     public static void SendVk(ushort vk, bool keyUp) {
+        if (keyUp) heldKeys.Remove(vk);
+        else heldKeys.Add(vk);
+
         INPUT[] inputs = new INPUT[1];
         inputs[0].type = INPUT_KEYBOARD;
-        inputs[0].U.ki.wVk = vk;
-        inputs[0].U.ki.dwFlags = keyUp ? KEYEVENTF_KEYUP : 0;
-        if ((vk >= 0x21 && vk <= 0x2E) || vk == 0x5B || vk == 0x5C || (vk >= 0xAD && vk <= 0xB3)) {
-            inputs[0].U.ki.dwFlags |= KEYEVENTF_EXTENDEDKEY;
+        bool isMedia = (vk >= 0xAD && vk <= 0xB3);
+        bool isExtended = (vk >= 0x21 && vk <= 0x2E) || vk == 0x5B || vk == 0x5C || isMedia;
+
+        if (isMedia) {
+            inputs[0].U.ki.wVk = vk;
+            inputs[0].U.ki.wScan = 0;
+            inputs[0].U.ki.dwFlags = (keyUp ? KEYEVENTF_KEYUP : 0) | KEYEVENTF_EXTENDEDKEY;
+        } else {
+            ushort scan = (ushort)MapVirtualKey(vk, 0);
+            inputs[0].U.ki.wVk = vk;
+            inputs[0].U.ki.wScan = scan;
+            uint flags = keyUp ? KEYEVENTF_KEYUP : 0;
+            if (scan != 0) flags |= KEYEVENTF_SCANCODE;
+            if (isExtended) flags |= KEYEVENTF_EXTENDEDKEY;
+            inputs[0].U.ki.dwFlags = flags;
         }
         SendInput(1, inputs, Marshal.SizeOf(typeof(INPUT)));
     }
@@ -176,6 +199,17 @@ public static class AirDeckWin32 {
         if (vks == null || vks.Length == 0) return;
         for (int i = 0; i < vks.Length; i++) SendVk(vks[i], false);
         for (int i = vks.Length - 1; i >= 0; i--) SendVk(vks[i], true);
+    }
+
+    public static void ReleaseAll() {
+        var keysCopy = new List<ushort>(heldKeys);
+        foreach (ushort vk in keysCopy) {
+            SendVk(vk, true);
+        }
+        var btnsCopy = new List<string>(heldButtons);
+        foreach (string b in btnsCopy) {
+            MouseUp(b);
+        }
     }
 }
 "@
@@ -187,7 +221,9 @@ $vkMap = @{
     "tab"       = [uint16]0x09
     "enter"     = [uint16]0x0D
     "shift"     = [uint16]0x10
+    "lshift"    = [uint16]0xA0
     "ctrl"      = [uint16]0x11
+    "lctrl"     = [uint16]0xA2
     "alt"       = [uint16]0x12
     "escape"    = [uint16]0x1B
     "esc"       = [uint16]0x1B
@@ -289,6 +325,25 @@ while ($true) {
                     $txt = [System.Text.Encoding]::UTF8.GetString($bytes)
                     [AirDeckWin32]::TypeUnicode($txt)
                 }
+            }
+            "KD" {
+                if ($parts.Length -ge 2) {
+                    $k = $parts[1].ToLower()
+                    if ($vkMap.ContainsKey($k)) {
+                        [AirDeckWin32]::SendVk($vkMap[$k], $false)
+                    }
+                }
+            }
+            "KU" {
+                if ($parts.Length -ge 2) {
+                    $k = $parts[1].ToLower()
+                    if ($vkMap.ContainsKey($k)) {
+                        [AirDeckWin32]::SendVk($vkMap[$k], $true)
+                    }
+                }
+            }
+            "REL" {
+                [AirDeckWin32]::ReleaseAll()
             }
             "K" {
                 if ($parts.Length -ge 2) {

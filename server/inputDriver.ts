@@ -116,6 +116,22 @@ export class InputDriver {
     this.writeLine(`K ${clean}`);
   }
 
+  public keyDown(key: string): void {
+    const clean = key.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!clean) return;
+    this.writeLine(`KD ${clean}`);
+  }
+
+  public keyUp(key: string): void {
+    const clean = key.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!clean) return;
+    this.writeLine(`KU ${clean}`);
+  }
+
+  public releaseAll(): void {
+    this.writeLine('REL');
+  }
+
   public scheduleShutdown(minutes: number): Promise<string> {
     return new Promise((resolve) => {
       if (os.platform() !== 'win32') {

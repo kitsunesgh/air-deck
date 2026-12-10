@@ -658,12 +658,12 @@ input[type='range'] {
 /* Floating Pill Bottom Nav */
 .bottom-nav {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border);
   background: rgba(8, 11, 16, 0.92);
   backdrop-filter: blur(12px);
-  gap: 6px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
@@ -782,4 +782,406 @@ input[type='range'] {
 .toast.show {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
+}
+
+/* ================================
+   GAME MODE LAUNCHER & OVERLAY
+   ================================ */
+.preset-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preset-card {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--surface-2), var(--bg-elev));
+  box-shadow: var(--inner-hi);
+  border-radius: 14px;
+  padding: 12px 13px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.preset-card.active {
+  border-color: var(--accent);
+  background: linear-gradient(180deg, rgba(59, 130, 246, 0.2), rgba(37, 99, 235, 0.1));
+}
+
+.preset-title {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.preset-desc {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.preset-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent-glow);
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+.launch-game-btn {
+  width: 100%;
+  height: 52px;
+  border-radius: 15px;
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  background: linear-gradient(180deg, #3b82f6, #2563eb);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.launch-game-btn:active {
+  transform: scale(0.98);
+}
+
+/* Fullscreen Landscape Gamepad Overlay */
+.game-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #070a0f;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+.game-overlay.hidden {
+  display: none;
+}
+
+.game-topbar {
+  height: 44px;
+  padding: 4px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: rgba(17, 22, 31, 0.92);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  z-index: 5;
+}
+
+.game-top-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow-x: auto;
+}
+
+.g-pill {
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  touch-action: none;
+  white-space: nowrap;
+}
+
+.g-pill:active,
+.g-pill.pressed {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.g-pill.exit {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+.game-stage {
+  flex: 1;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  min-height: 0;
+  touch-action: none;
+}
+
+/* Left Zone: Floating Virtual Analog Stick */
+.game-left-zone {
+  position: relative;
+  border-right: 1px dashed rgba(255, 255, 255, 0.08);
+  touch-action: none;
+  overflow: hidden;
+  background: radial-gradient(circle at 38% 60%, rgba(59, 130, 246, 0.05), transparent 60%);
+}
+
+/* Right Zone: 360 Camera Free-Look Pad */
+.game-right-zone {
+  position: relative;
+  touch-action: none;
+  overflow: hidden;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.zone-watermark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: rgba(139, 152, 171, 0.35);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  pointer-events: none;
+  line-height: 1.5;
+}
+
+/* Virtual Analog Joystick */
+.joy-base {
+  position: absolute;
+  width: 138px;
+  height: 138px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: rgba(21, 27, 38, 0.65);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  left: 42%;
+  top: 62%;
+  pointer-events: none;
+  transition: border-color 0.12s ease;
+}
+
+.joy-base.sprinting {
+  border-color: rgba(59, 130, 246, 0.75);
+  box-shadow: inset 0 0 24px rgba(59, 130, 246, 0.28);
+}
+
+.joy-dir {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.28);
+}
+.joy-dir.w { top: 8px; left: 50%; transform: translateX(-50%); }
+.joy-dir.s { bottom: 8px; left: 50%; transform: translateX(-50%); }
+.joy-dir.a { left: 10px; top: 50%; transform: translateY(-50%); }
+.joy-dir.d { right: 10px; top: 50%; transform: translateY(-50%); }
+
+.joy-knob {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 30%, #60a5fa, #2563eb);
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.5);
+}
+
+/* Shoulder Triggers (L2 Aim / L1 Listen & R2 Fire / R1 Melee) */
+.shoulder-row {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  gap: 8px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.shoulder-row > * {
+  pointer-events: auto;
+}
+
+.trigger-btn {
+  flex: 1;
+  height: 46px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(28, 36, 50, 0.84);
+  backdrop-filter: blur(6px);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.trigger-btn small {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.trigger-btn.aim {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+}
+
+.trigger-btn.fire {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.2);
+  color: #fecaca;
+}
+
+.trigger-btn.pressed {
+  transform: scale(0.95);
+  background: var(--accent) !important;
+  border-color: #93c5fd !important;
+  color: #fff !important;
+}
+
+/* Right Action Cluster (PlayStation/TLOU ergonomic arc on bottom-right) */
+.action-cluster {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 56px);
+  gap: 8px;
+  z-index: 4;
+}
+
+.act-btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  background: rgba(21, 27, 38, 0.84);
+  backdrop-filter: blur(6px);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.1;
+  touch-action: none;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.act-btn small {
+  font-size: 9px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.act-btn.pressed {
+  transform: scale(0.92);
+  background: var(--accent);
+  border-color: #93c5fd;
+  color: #fff;
+}
+
+/* Left Bottom Quick Utility Buttons (Crouch / Sprint) */
+.left-bottom-btns {
+  position: absolute;
+  bottom: 12px;
+  left: 10px;
+  display: flex;
+  gap: 8px;
+  z-index: 4;
+}
+
+/* Racing Layout inside Game Stage */
+.racing-stage {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 12px;
+  min-height: 0;
+}
+
+.race-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.race-row {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.race-pedal {
+  border-radius: 20px;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  background: rgba(28, 36, 50, 0.88);
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  touch-action: none;
+}
+
+.race-pedal.gas {
+  background: rgba(34, 197, 94, 0.18);
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #86efac;
+}
+
+.race-pedal.brake {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.race-pedal.pressed {
+  transform: scale(0.97);
+  background: var(--accent) !important;
+  border-color: #93c5fd !important;
+  color: #fff !important;
 }
